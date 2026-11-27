@@ -132,6 +132,35 @@ func TestGenerateMyBatisPlusAcrossFrontends(t *testing.T) {
 	}
 }
 
+func TestGeneratedWebViewsUseValidHomeLinkAndHandleMissingResources(t *testing.T) {
+	for _, frontend := range []Frontend{FrontendThymeleaf, FrontendJTE} {
+		t.Run(frontend.String(), func(t *testing.T) {
+			pc := DefaultProjectConfig()
+			pc.SecuritySupport = true
+			pc.Frontend = frontend
+			result, err := Generate(context.Background(), pc, GenerateOptions{OutputDir: t.TempDir(), SkipCodeFormat: true})
+			require.NoError(t, err)
+
+			layoutPath := "src/main/resources/templates/layout.html"
+			if frontend == FrontendJTE {
+				layoutPath = "src/main/jte/layout.jte"
+			}
+			layout, err := os.ReadFile(filepath.Join(result.ProjectDir, layoutPath))
+			require.NoError(t, err)
+			require.NotContains(t, string(layout), "/dashboard")
+			require.Contains(t, string(layout), "Home")
+
+			handler, err := os.ReadFile(filepath.Join(
+				result.ProjectDir,
+				"src/main/java/com/mycompany/myapp/config/GlobalExceptionHandler.java",
+			))
+			require.NoError(t, err)
+			require.Contains(t, string(handler), "@ExceptionHandler(NoResourceFoundException.class)")
+			require.Contains(t, string(handler), "handleException(e, \"error/404\", HttpStatus.NOT_FOUND)")
+		})
+	}
+}
+
 func TestGenerateWarnsWhenCodeFormattingFails(t *testing.T) {
 	original := formatProjectCode
 	t.Cleanup(func() { formatProjectCode = original })
