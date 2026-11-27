@@ -44,7 +44,7 @@ brews:
       name: homebrew-progen
     commit_author:
       name: K Siva Prasad Reddy
-      email: sivaprasadreddy.k@gmail.com
+      email: sivaprasadreddy.k@example.com
     directory: Formula
     test: |
       system "#{bin}/progen --version"
