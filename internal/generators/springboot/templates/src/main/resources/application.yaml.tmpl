@@ -154,12 +154,12 @@ app:
     contact:
       name: CompanyName
       email: support@company.com
+  {{- if .SecuritySupport }}
   jwt:
     issuer: "{{ .AppName }}"
-    expires-in: 7d
+    expires-in: 15m
     secret: ${JWT_SECRET}
-  auth:
-    refresh-cookie-secure: true
+  {{- end }}
 
 springdoc:
   api-docs:

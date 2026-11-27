@@ -131,6 +131,7 @@ func TestGenerateMyBatisPlusBuildDatabaseAndMigrationCombinations(t *testing.T) 
 				name := fmt.Sprintf("mybatis-plus-%s-%s-%s-%d", strings.ToLower(buildTool.String()), strings.ToLower(database.String()), strings.ToLower(migration.String()), index)
 				t.Run(name, func(t *testing.T) {
 					pc := sb.ProjectConfig{
+						SecuritySupport: true,
 						Frontend:        frontend,
 						AppName:         name,
 						GroupID:         "com.sivalabs",
@@ -192,6 +193,7 @@ func TestGenerateSpringBootMavenRestApiWithPermutations(t *testing.T) {
 			appName := "my-springboot-mvn-api-" + strings.ToLower(tt.dbType.String()) + "-" + strings.ToLower(tt.migrationTool.String())
 
 			pc := sb.ProjectConfig{
+				SecuritySupport: true,
 				Frontend:        sb.FrontendNone,
 				AppName:         appName,
 				GroupID:         "com.sivalabs",

@@ -39,6 +39,7 @@ type ProjectConfig struct {
 	RabbitMQSupport       bool
 	RedisCachingSupport   bool
 	OpenTelemetrySupport  bool
+	SecuritySupport       bool
 	AsyncSupport          bool
 	SpringModulithSupport bool
 	AxelixSupport         bool
@@ -155,6 +156,7 @@ var defaultProjectConfig = ProjectConfig{
 	RabbitMQSupport:       false,
 	RedisCachingSupport:   false,
 	OpenTelemetrySupport:  false,
+	SecuritySupport:       false,
 	AsyncSupport:          false,
 	K8sSupport:            false,
 	SpringAIModels:        []AIModelProvider{},

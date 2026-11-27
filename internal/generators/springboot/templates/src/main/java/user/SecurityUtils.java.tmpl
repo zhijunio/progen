@@ -3,9 +3,10 @@ package {{ .BasePackage }}.user.security;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
-public final class AuthUtils {
-    private AuthUtils() {}
+public final class SecurityUtils {
+    private SecurityUtils() {}
 
     public static Long getCurrentUserId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -13,6 +14,9 @@ public final class AuthUtils {
             var principal = authentication.getPrincipal();
             if (principal instanceof SecurityUser securityUser) {
                 return securityUser.getId();
+            }
+            if (authentication instanceof JwtAuthenticationToken jwtAuthentication) {
+                return jwtAuthentication.getToken().getClaim("user_id");
             }
         }
         return null;

@@ -18,7 +18,7 @@ class UserControllerTests extends BaseIT {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .param("name", "testuser123")
-                .param("email", "testuser123@gmail.com")
+                .param("email", "testuser123@example.com")
                 .param("password", "testuser123")
                 ;
 

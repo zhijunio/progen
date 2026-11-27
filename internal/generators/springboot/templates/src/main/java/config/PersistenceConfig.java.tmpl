@@ -1,6 +1,8 @@
 package {{ .BasePackage }}.config;
 
-import {{ .BasePackage }}.user.security.AuthUtils;
+{{- if .SecuritySupport }}
+import {{ .BasePackage }}.user.security.SecurityUtils;
+{{- end }}
 import java.util.Optional;
 import org.jspecify.annotations.NonNull;
 import org.springframework.context.annotation.Bean;
@@ -21,7 +23,11 @@ public class PersistenceConfig {
 
         @Override
         public @NonNull Optional<Long> getCurrentAuditor() {
-            return Optional.ofNullable(AuthUtils.getCurrentUserId());
+            {{- if .SecuritySupport }}
+            return Optional.ofNullable(SecurityUtils.getCurrentUserId());
+            {{- else }}
+            return Optional.empty();
+            {{- end }}
         }
     }
 }

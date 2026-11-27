@@ -7,9 +7,7 @@ import static org.mockito.Mockito.doThrow;
 import {{ .BasePackage }}.BaseIT;
 import {{ .BasePackage }}.user.application.UserRepository;
 import {{ .BasePackage }}.user.domain.UserAccount;
-import {{ .BasePackage }}.user.security.TokenHelper;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -20,16 +18,13 @@ class MyBatisPlusRestConflictTests extends BaseIT {
     @MockitoSpyBean
     private UserRepository userRepository;
 
-    @Autowired
-    private TokenHelper tokenHelper;
-
     @Test
     void mapsARepositoryConflictToTheExistingGenericInternalServerError() {
         doThrow(new IllegalStateException("User was changed by another request. Reload and try again."))
                 .when(userRepository)
                 .updateUser(any(UserAccount.class), eq("Stale Name"));
 
-        String token = tokenHelper.generateToken("admin@gmail.com").accessToken();
+        String token = getAuthToken("admin@example.com", "admin");
         restTestClient
                 .put()
                 .uri("/api/users/me")

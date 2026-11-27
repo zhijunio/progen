@@ -61,6 +61,7 @@ func TestGenerateMyBatisPlusPersistenceAcrossBuildDatabaseAndMigrationChoices(t 
 					pc.ArtifactID = pc.AppName
 					pc.BuildTool = buildTool
 					pc.PersistenceType = MyBatisPlus
+					pc.SecuritySupport = true
 					pc.DbType = dbType
 					pc.DbMigrationTool = migration
 					result, err := Generate(context.Background(), pc, GenerateOptions{OutputDir: t.TempDir(), SkipCodeFormat: true})
@@ -112,6 +113,7 @@ func TestGenerateMyBatisPlusAcrossFrontends(t *testing.T) {
 			pc.AppName = "mybatis-demo"
 			pc.ArtifactID = pc.AppName
 			pc.PersistenceType = MyBatisPlus
+			pc.SecuritySupport = true
 			pc.Frontend = frontend
 			pc.HTMXSupport = frontend == FrontendThymeleaf || frontend == FrontendJTE
 			result, err := Generate(context.Background(), pc, GenerateOptions{OutputDir: t.TempDir(), SkipCodeFormat: true})
@@ -233,10 +235,11 @@ func TestFeaturesRoundTrip(t *testing.T) {
 	require.Contains(t, AvailableFeatures(FrontendJTE), FeatureHTMXSupport)
 
 	pc := ProjectConfig{Frontend: FrontendThymeleaf}
-	pc.SetFeatures([]string{FeatureHTMXSupport, FeatureEmailSupport, FeatureAsyncSupport, FeatureSpringModulithSupport})
-	require.Equal(t, []string{FeatureEmailSupport, FeatureAsyncSupport, FeatureSpringModulithSupport, FeatureHTMXSupport}, pc.EnabledFeatures())
+	pc.SetFeatures([]string{FeatureHTMXSupport, FeatureEmailSupport, FeatureSecuritySupport, FeatureAsyncSupport, FeatureSpringModulithSupport})
+	require.Equal(t, []string{FeatureEmailSupport, FeatureSecuritySupport, FeatureAsyncSupport, FeatureSpringModulithSupport, FeatureHTMXSupport}, pc.EnabledFeatures())
 	require.True(t, pc.AsyncSupport)
 	require.True(t, pc.SpringModulithSupport)
+	require.True(t, pc.SecuritySupport)
 
 	pc.Frontend = FrontendNone
 	pc.SetFeatures([]string{FeatureHTMXSupport})

@@ -33,6 +33,10 @@ func (d DbMigrationsConfig) createSrcMainJava(pc ProjectConfig) error {
 func (d DbMigrationsConfig) createSrcMainResources(pc ProjectConfig) error {
 	templateMap := map[string]string{}
 
+	if !pc.SecuritySupport {
+		return nil
+	}
+
 	if pc.DbMigrationTool == Flyway {
 		switch pc.DbType {
 		case PostgreSQL:

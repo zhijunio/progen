@@ -1,9 +1,8 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import {finalize, Observable, shareReplay, tap} from 'rxjs';
+import {Observable, tap} from 'rxjs';
 import {
   LoginResponse,
-  RefreshTokenResponse,
   RegisterRequest,
   RegisterResponse,
   User} from '../models/auth.model';
@@ -21,7 +20,6 @@ export class AuthService {
   private readonly accessToken = signal<string | null>(
     this.loadTokenFromStorage(this.ACCESS_TOKEN_KEY),
   );
-  private refreshTokenInProgress$: Observable<RefreshTokenResponse> | null = null;
   readonly isAuthenticated = computed(
     () => this.currentUser() !== null && this.accessToken() !== null
   );
@@ -48,19 +46,6 @@ export class AuthService {
         this.setAuthData(response);
       })
     );
-  }
-
-  refreshAccessToken(): Observable<RefreshTokenResponse> {
-    if (!this.refreshTokenInProgress$) {
-      this.refreshTokenInProgress$ = this.http
-        .post<RefreshTokenResponse>(`api/auth/refresh`, {}, { withCredentials: true })
-        .pipe(
-          tap((response) => this.setAccessToken(response.accessToken)),
-          finalize(() => (this.refreshTokenInProgress$ = null)),
-          shareReplay(1),
-        );
-    }
-    return this.refreshTokenInProgress$;
   }
 
   register(data: RegisterRequest): Observable<RegisterResponse> {

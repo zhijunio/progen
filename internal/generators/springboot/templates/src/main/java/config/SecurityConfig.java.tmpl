@@ -1,18 +1,7 @@
 package {{ .BasePackage }}.config;
 
-{{- if .RestApiEnabled }}
-import {{ .BasePackage }}.user.security.JwtFilter;
-import {{ .BasePackage }}.user.security.TokenHelper;
-{{ end }}
+{{- if .SecuritySupport }}
 import {{ .BasePackage }}.user.domain.Role;
-{{- if .RestApiEnabled }}
-import org.springframework.boot.web.servlet.FilterRegistrationBean;
-{{- end }}
-{{- if .AxelixSupport }}
-import org.springframework.core.annotation.Order;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.web.SecurityFilterChain;
-{{- end }}
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
@@ -23,33 +12,36 @@ import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+{{- if .AxelixSupport }}
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+{{- end }}
+{{- else if .AxelixSupport }}
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+{{- end }}
 
-@Configuration
+@Configuration(proxyBeanMethods = false)
 class SecurityConfig {
-    {{- if .RestApiEnabled }}
-    // Keep the application JWT filter in its API security chain only.
-    @Bean
-    FilterRegistrationBean<JwtFilter> jwtFilterRegistration(JwtFilter jwtFilter) {
-        var registration = new FilterRegistrationBean<>(jwtFilter);
-        registration.setEnabled(false);
-        return registration;
-    }
-    {{- end }}
-
     {{- if .AxelixSupport }}
-    // Axelix validates Master's JWT independently of application authentication.
+    // Axelix validates its own token independently of application authentication.
     @Bean
     @Order(0)
-    SecurityFilterChain axelixSecurityFilterChain(HttpSecurity http) {
-        http.securityMatcher("/actuator/axelix-*/**")
+    SecurityFilterChain axelixSecurityFilterChain(HttpSecurity http) throws Exception {
+        return http.securityMatcher("/actuator/axelix-*/**")
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
-                .csrf(csrf -> csrf.disable());
-        return http.build();
+                .csrf(csrf -> csrf.disable())
+                .build();
     }
     {{- end }}
 
+    {{- if .SecuritySupport }}
     @Bean
-    public PasswordEncoder passwordEncoder() {
+    PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
@@ -59,17 +51,11 @@ class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(
-            UserDetailsService uds, PasswordEncoder pe) {
-        var authProvider = new DaoAuthenticationProvider(uds);
-        authProvider.setPasswordEncoder(pe);
-
-        return new ProviderManager(authProvider);
+    AuthenticationManager authenticationManager(UserDetailsService userDetailsService,
+            PasswordEncoder passwordEncoder) {
+        var provider = new DaoAuthenticationProvider(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        return new ProviderManager(provider);
     }
-    {{- if .RestApiEnabled }}
-    @Bean
-    public JwtFilter jwtFilter(TokenHelper tokenHelper, UserDetailsService uds) {
-        return new JwtFilter(tokenHelper, uds);
-    }
-    {{ end }}
+    {{- end }}
 }

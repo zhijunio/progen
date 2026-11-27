@@ -1,0 +1,63 @@
+package {{ .BasePackage }}.user.security;
+
+import {{ .BasePackage }}.ApplicationProperties;
+import java.io.IOException;
+import java.time.Instant;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+@Component
+public class JwtAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
+    private final JwtEncoder jwtEncoder;
+    private final ApplicationProperties properties;
+    private final JsonMapper jsonMapper;
+
+    public JwtAuthenticationSuccessHandler(JwtEncoder jwtEncoder,
+            ApplicationProperties properties,
+            JsonMapper jsonMapper) {
+        this.jwtEncoder = jwtEncoder;
+        this.properties = properties;
+        this.jsonMapper = jsonMapper;
+    }
+
+    @Override
+    public void onAuthenticationSuccess(HttpServletRequest request,
+            HttpServletResponse response,
+            Authentication authentication) throws IOException {
+        UserDetails user = (UserDetails) authentication.getPrincipal();
+        Instant issuedAt = Instant.now();
+        Instant expiresAt = issuedAt.plus(properties.jwt().expiresIn());
+        var claims = JwtClaimsSet.builder()
+                .issuer(properties.jwt().issuer())
+                .subject(user.getUsername())
+                .issuedAt(issuedAt)
+                .expiresAt(expiresAt)
+                .claim("token_use", "access")
+                .claim("authorities", user.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList())
+                .claim("user_id", ((SecurityUser) user).getId())
+                .build();
+        String token = jwtEncoder.encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
+
+        response.setStatus(HttpServletResponse.SC_OK);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        var securityUser = (SecurityUser) user;
+        jsonMapper.writeValue(response.getOutputStream(), new LoginResponse(
+                "Bearer", token, expiresAt, securityUser.getName(), securityUser.getUsername(), securityUser.getRole().name()));
+    }
+
+    private record LoginResponse(String tokenType, String accessToken, Instant expiresAt,
+            String name, String email, String role) {}
+}

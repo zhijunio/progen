@@ -11,10 +11,6 @@ export interface LoginResponse {
   role: string;
 }
 
-export interface RefreshTokenResponse {
-  accessToken: string;
-}
-
 export interface RegisterRequest {
   name: string;
   email: string;

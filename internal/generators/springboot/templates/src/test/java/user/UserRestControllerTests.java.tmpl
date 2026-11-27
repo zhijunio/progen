@@ -19,7 +19,7 @@ class UserRestControllerTests extends BaseIT {
                     .body("""
                             {
                               "name":"User123",
-                              "email":"user123@gmail.com",
+                              "email":"user123@example.com",
                               "password":"secret"
                             }
                             """)
@@ -31,13 +31,13 @@ class UserRestControllerTests extends BaseIT {
 
         assertThat(response).isNotNull();
         assertThat(response.role()).isEqualTo("ROLE_USER");
-        assertThat(response.email()).isEqualTo("user123@gmail.com");
+        assertThat(response.email()).isEqualTo("user123@example.com");
         assertThat(response.name()).isEqualTo("User123");
     }
 
     @Test
     void shouldUpdateUserProfile() {
-        String token = getAuthToken("admin@gmail.com", "admin");
+        String token = getAuthToken("admin@example.com", "admin");
 
         restTestClient
                 .put()

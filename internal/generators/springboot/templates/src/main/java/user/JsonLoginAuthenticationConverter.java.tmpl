@@ -1,0 +1,35 @@
+package {{ .BasePackage }}.user.security;
+
+import java.io.IOException;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.web.authentication.AuthenticationConverter;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
+import jakarta.servlet.http.HttpServletRequest;
+
+@Component
+public class JsonLoginAuthenticationConverter implements AuthenticationConverter {
+    private final JsonMapper jsonMapper;
+
+    public JsonLoginAuthenticationConverter(JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
+    }
+
+    @Override
+    public Authentication convert(HttpServletRequest request) {
+        try {
+            LoginRequest login = jsonMapper.readValue(request.getInputStream(), LoginRequest.class);
+            if (login.email() == null || login.email().isBlank()
+                    || login.password() == null || login.password().isBlank()) {
+                throw new AuthenticationServiceException("Email and password are required");
+            }
+            return UsernamePasswordAuthenticationToken.unauthenticated(login.email(), login.password());
+        } catch (IOException exception) {
+            throw new AuthenticationServiceException("Invalid login request", exception);
+        }
+    }
+
+    private record LoginRequest(String email, String password) {}
+}

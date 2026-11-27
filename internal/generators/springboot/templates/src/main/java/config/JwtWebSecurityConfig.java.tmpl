@@ -1,59 +1,131 @@
 package {{ .BasePackage }}.config;
 
-import {{ .BasePackage }}.user.security.JwtFilter;
+import {{ .BasePackage }}.ApplicationProperties;
+import {{ .BasePackage }}.user.security.JsonLoginAuthenticationConverter;
+import {{ .BasePackage }}.user.security.JwtAuthenticationSuccessHandler;
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import java.util.Base64;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.CorsConfigurer;
-import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
-import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+import org.springframework.security.web.authentication.AuthenticationFilter;
+import org.springframework.security.web.authentication.www.BearerTokenAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.www.BearerTokenAccessDeniedHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import tools.jackson.databind.json.JsonMapper;
 
-@Configuration
+@Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
 class RestApiSecurityConfig {
-    private static final String[] PUBLIC_RESOURCES = {
-        "/favicon.ico",
-        "/actuator/health/**",
-        "/actuator/info/**",
-        "/swagger-ui/**",
-        "/v3/api-docs/**",
-        "/error",
-    };
+    @Bean
+    SecretKey jwtSecretKey(ApplicationProperties properties) {
+        byte[] key = Base64.getDecoder().decode(properties.jwt().secret());
+        if (key.length < 32) {
+            throw new IllegalArgumentException("JWT_SECRET must be Base64-encoded and contain at least 256 bits");
+        }
+        return new SecretKeySpec(key, "HmacSHA256");
+    }
 
-    private final JwtFilter jwtFilter;
+    @Bean
+    JwtEncoder jwtEncoder(SecretKey jwtSecretKey) {
+        return new NimbusJwtEncoder(new ImmutableSecret<>(jwtSecretKey));
+    }
 
-    RestApiSecurityConfig(JwtFilter jwtFilter) {
-        this.jwtFilter = jwtFilter;
+    @Bean
+    JwtDecoder jwtDecoder(SecretKey jwtSecretKey, ApplicationProperties properties) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtSecretKey)
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build();
+        OAuth2TokenValidator<Jwt> accessTokensOnly = jwt -> "access".equals(jwt.getClaimAsString("token_use"))
+                ? OAuth2TokenValidatorResult.success()
+                : OAuth2TokenValidatorResult.failure(
+                        new OAuth2Error("invalid_token", "Access token required", null));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(properties.jwt().issuer()), accessTokensOnly));
+        return decoder;
+    }
+
+    @Bean
+    JwtAuthenticationConverter jwtAuthenticationConverter() {
+        var authorities = new JwtGrantedAuthoritiesConverter();
+        authorities.setAuthoritiesClaimName("authorities");
+        authorities.setAuthorityPrefix("");
+        var converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(authorities);
+        return converter;
     }
 
     @Bean
     @Order(1)
-    SecurityFilterChain securityFilterChain(HttpSecurity http) {
-        String[] unsecuredPaths = {
-            "/api/auth/login", "/api/auth/refresh"
-        };
-        http.securityMatcher("/api/**");
-        http.csrf(CsrfConfigurer::disable);
-        http.authorizeHttpRequests(auth -> auth.requestMatchers(PUBLIC_RESOURCES)
-                .permitAll()
-                .requestMatchers(HttpMethod.OPTIONS, "/**")
-                .permitAll()
-                .requestMatchers(unsecuredPaths)
-                .permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/users")
-                .permitAll()
-                .anyRequest()
-                .authenticated());
-        http.addFilterBefore(jwtFilter, BasicAuthenticationFilter.class);
-        http.exceptionHandling(c -> c.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
-        http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
-        return http.build();
+    SecurityFilterChain securityFilterChain(HttpSecurity http,
+            AuthenticationManager authenticationManager,
+            JsonLoginAuthenticationConverter loginConverter,
+            JwtAuthenticationSuccessHandler loginSuccessHandler,
+            JwtAuthenticationConverter jwtAuthenticationConverter,
+            JsonMapper jsonMapper) throws Exception {
+        var loginFilter = new AuthenticationFilter(authenticationManager, loginConverter);
+        loginFilter.setRequestMatcher(PathPatternRequestMatcher.withDefaults()
+                .matcher(HttpMethod.POST, "/api/auth/login"));
+        loginFilter.setSuccessHandler(loginSuccessHandler);
+        loginFilter.setFailureHandler((request, response, failure) -> {
+            response.setStatus(HttpStatus.UNAUTHORIZED.value());
+            response.setContentType("application/problem+json");
+            jsonMapper.writeValue(response.getOutputStream(),
+                    org.springframework.http.ProblemDetail.forStatusAndDetail(
+                            HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+        });
+
+        return http.securityMatcher("/api/**")
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(Customizer.withDefaults())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/actuator/health/**", "/actuator/info/**", "/swagger-ui/**", "/v3/api-docs/**", "/error").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/users").permitAll()
+                        .anyRequest().authenticated())
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint())
+                        .accessDeniedHandler(new BearerTokenAccessDeniedHandler()))
+                .oauth2ResourceServer(resourceServer -> resourceServer
+                        .authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint())
+                        .accessDeniedHandler(new BearerTokenAccessDeniedHandler())
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))
+                .addFilterBefore(loginFilter, BearerTokenAuthenticationFilter.class)
+                .build();
+    }
+
+    @Bean
+    @Order(2)
+    SecurityFilterChain publicApplicationRoutes(HttpSecurity http) throws Exception {
+        return http.securityMatcher("/**")
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .csrf(AbstractHttpConfigurer::disable)
+                .build();
     }
 }

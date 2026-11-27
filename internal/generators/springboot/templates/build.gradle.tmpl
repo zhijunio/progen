@@ -68,9 +68,6 @@ ext {
 {{- if and .JTESupport .HTMXSupport }}
   set("htmxSpringBootVersion", "{{ .HtmxSpringBootVersion }}")
 {{- end }}
-{{- if .RestApiEnabled }}
-  set("jjwtVersion", "{{ .JjwtVersion }}")
-{{- end }}
 {{- if .EmailSupport }}
   set("tcMailpitVersion", "{{ .TcMailpitVersion }}")
 {{- end }}
@@ -91,11 +88,18 @@ dependencies {
     implementation "io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0:{{ .OpenTelemetryLogbackAppenderVersion }}"
     implementation "net.ttddyy.observation:datasource-micrometer-spring-boot:${datasourceMicrometerSpringBootVersion}"
     {{ end }}
+    {{- if or .SecuritySupport .AxelixSupport }}
     implementation "org.springframework.boot:spring-boot-starter-security"
+    {{- if and .SecuritySupport .RestApiEnabled }}
+    implementation "org.springframework.boot:spring-boot-starter-oauth2-resource-server"
+    {{- end }}
+    {{- end }}
     {{- if .ThymeleafSupport }}
     implementation "org.springframework.boot:spring-boot-starter-thymeleaf"
     implementation "nz.net.ultraq.thymeleaf:thymeleaf-layout-dialect"
+    {{- if .SecuritySupport }}
     implementation "org.thymeleaf.extras:thymeleaf-extras-springsecurity6"
+    {{- end }}
     {{- if .HTMXSupport }}
     implementation "io.github.wimdeblauwe:htmx-spring-boot-thymeleaf:${htmxSpringBootThymeleafVersion}"
     {{- end }}
@@ -175,11 +179,6 @@ dependencies {
     {{- if .HTMXSupport }}
     implementation "org.webjars.npm:htmx.org:${htmxVersion}"
     {{- end }}
-    {{- if .RestApiEnabled }}
-    implementation "io.jsonwebtoken:jjwt-api:${jjwtVersion}"
-    implementation "io.jsonwebtoken:jjwt-impl:${jjwtVersion}"
-    implementation "io.jsonwebtoken:jjwt-jackson:${jjwtVersion}"
-    {{- end }}
     implementation "com.julien-dubois.bootui:bootui-spring-boot-starter:${bootUIVersion}"
     {{- if .AxelixSupport }}
     implementation "com.axelixlabs:axelix-spring-boot-4-starter:{{ .AxelixVersion }}"
@@ -222,7 +221,9 @@ dependencies {
     {{- if eq .DbMigrationTool "Liquibase"}}
     testImplementation "org.springframework.boot:spring-boot-starter-liquibase-test"
     {{- end }}
+    {{- if or .SecuritySupport .AxelixSupport }}
     testImplementation "org.springframework.boot:spring-boot-starter-security-test"
+    {{- end }}
     {{- if .ThymeleafSupport }}
     testImplementation "org.springframework.boot:spring-boot-starter-thymeleaf-test"
     {{- end }}

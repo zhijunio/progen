@@ -2,10 +2,12 @@ package {{ .BasePackage }}.shared.web;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
+{{- if .SecuritySupport }}
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.csrf.CsrfToken;
+{{- end }}
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.servlet.support.RequestContextUtils;
@@ -17,6 +19,7 @@ import org.springframework.web.servlet.support.RequestContextUtils;
 public final class ViewHelpers {
     private ViewHelpers() {}
 
+    {{- if .SecuritySupport }}
     public static boolean isAuthenticated() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication != null
@@ -38,6 +41,7 @@ public final class ViewHelpers {
         }
         return (CsrfToken) request.getAttribute(CsrfToken.class.getName());
     }
+    {{- end }}
 
     public static boolean hasRequestParam(String name) {
         HttpServletRequest request = currentRequest();

@@ -16,9 +16,10 @@ import org.springframework.validation.annotation.Validated;
 public record ApplicationProperties(
         {{- if .RestApiEnabled }}
         @NotNull @Valid CorsProperties cors,
-        @NotNull @Valid OpenApiProperties openApi,
-        @NotNull @Valid JwtProperties jwt,
-        @NotNull @Valid AuthProperties auth
+        @NotNull @Valid OpenApiProperties openApi
+        {{- if .SecuritySupport }}
+        , @NotNull @Valid JwtProperties jwt
+        {{- end }}
         {{ end }}
         ) {
 
@@ -30,21 +31,22 @@ public record ApplicationProperties(
         @NotEmpty List<String> allowedHeaders) {}
 
     public record OpenApiProperties(
-            @DefaultValue("Blog API") String title,
+            @DefaultValue("{{ .AppName }} API") String title,
 
-            @DefaultValue("Blog API Swagger Documentation") String description,
+            @DefaultValue("{{ .AppName }} API Swagger Documentation") String description,
 
-            @DefaultValue("v1.0.0") String version,
+            @DefaultValue("v{{ .AppVersion }}") String version,
             @Valid OpenApiProperties.Contact contact) {
 
         public record Contact(
-                @DefaultValue("SivaLabs") String name,
-                @DefaultValue("support@sivalabs.in") String email) {}
+                @DefaultValue("admin") String name,
+                @DefaultValue("admin@example.com") String email) {}
     }
 
+    {{- if .SecuritySupport }}
     public record JwtProperties(
             @NotBlank @DefaultValue("{{ .AppName }}") String issuer,
-            @NotNull @DefaultValue("7d") Duration expiresIn,
+            @NotNull @DefaultValue("15m") Duration expiresIn,
             @NotBlank @Size(min = 32) String secret) {
         public JwtProperties {
             if (expiresIn == null || expiresIn.isNegative() || expiresIn.isZero()) {
@@ -52,8 +54,8 @@ public record ApplicationProperties(
             }
         }
     }
+    {{- end }}
 
-    public record AuthProperties(@DefaultValue("true") boolean refreshCookieSecure) {}
 {{ end }}
 
 }

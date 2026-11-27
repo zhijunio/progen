@@ -25,7 +25,7 @@ class WebMvcConfig implements WebMvcConfigurer {
                 .allowedOrigins(props.cors().allowedOrigins().toArray(String[]::new))
                 .allowedMethods(props.cors().allowedMethods().toArray(String[]::new))
                 .allowedHeaders(props.cors().allowedHeaders().toArray(String[]::new))
-                .allowCredentials(true);
+                .allowCredentials(false);
     }
     {{ end }}
 

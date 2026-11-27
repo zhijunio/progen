@@ -53,7 +53,7 @@ class MyBatisPlusUserRepositoryTests {
     }
 
     private UserAccount accountWithVersion(Long version) {
-        return new UserAccount(1L, "Administrator", "admin@gmail.com", "encoded", Role.ROLE_ADMIN,
+        return new UserAccount(1L, "Administrator", "admin@example.com", "encoded", Role.ROLE_ADMIN,
                 java.time.Instant.EPOCH, null, version);
     }
 }

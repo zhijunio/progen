@@ -39,6 +39,38 @@ func copySpaFrontend(pg projectGenerator, pc ProjectConfig, spa spaFrontend) err
 			return err
 		}
 	}
+	if !pc.SecuritySupport {
+		if err := generatePublicSpaEntryPoints(pg, pc, spa.templateDir); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func generatePublicSpaEntryPoints(pg projectGenerator, pc ProjectConfig, frontend string) error {
+	files := map[string]string{}
+	switch frontend {
+	case "react-frontend":
+		files = map[string]string{
+			"react-frontend/public-App.tsx.tmpl":      "frontend/src/App.tsx",
+			"react-frontend/public-Home.tsx.tmpl":     "frontend/src/pages/Home.tsx",
+			"react-frontend/public-App.test.tsx.tmpl": "frontend/src/App.test.tsx",
+		}
+	case "angular-frontend":
+		files = map[string]string{
+			"angular-frontend/public-app.routes.ts.tmpl": "frontend/src/app/app.routes.ts",
+			"angular-frontend/public-app.spec.ts.tmpl":   "frontend/src/app/app.spec.ts",
+			"angular-frontend/public-home.ts.tmpl":       "frontend/src/app/pages/home/home.ts",
+			"angular-frontend/public-home.html.tmpl":     "frontend/src/app/pages/home/home.html",
+		}
+	default:
+		return nil
+	}
+	for source, target := range files {
+		if err := pg.executeTemplate(pc, source, target); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

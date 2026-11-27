@@ -25,22 +25,26 @@ SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun
 
 Stop the application with `Ctrl+C`, then stop the local services with `docker compose down`.
 
-To run the packaged application with `mise run start`, first copy `.env.example` to `.env` and set `JWT_SECRET`. The `docker` profile intentionally requires an explicit secret; the local development fallback is not used by the containerized application.
+{{- if and .RestApiEnabled .SecuritySupport }}
+To run the packaged application with `mise run start`, first copy `.env.example` to `.env` and replace `JWT_SECRET` with a Base64-encoded random key containing at least 256 bits. The `docker` profile requires this secret; the local development fallback is not used by the containerized application.
+{{- end }}
 
-## Authentication and API access
 {{- if .RestApiEnabled }}
+## Authentication and API access
+{{- if .SecuritySupport }}
 
-Use `POST /api/auth/login` to obtain an access token. The refresh token is stored in an HTTP-only cookie and renewed through `POST /api/auth/refresh`. Local HTTP uses a development-only non-secure cookie; production keeps the cookie secure.
-
-OpenAPI documentation is available at `/v3/api-docs` and Swagger UI at `/swagger-ui/index.html` outside production. The `prod` profile disables both endpoints.
+Use `POST /api/auth/login` to authenticate through Spring Security's filter chain and obtain a short-lived Bearer access token. When it expires, authenticate again.
 {{- else }}
 
-This project does not generate a REST API. Follow the selected frontend's access flow.
+The project generates a REST API without authentication. Enable Security in the project configuration to generate Spring Security authentication and authorization.
+{{- end }}
+
+OpenAPI documentation is available at `/v3/api-docs` and Swagger UI at `/swagger-ui/index.html` outside production. The `prod` profile disables both endpoints.
 {{- end }}
 
 ## Configuration
 
-The base configuration requires deployment values instead of embedding database connection details. Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`. When REST API support is enabled, also set `JWT_SECRET` to a random value of at least 32 characters and configure `CORS_ALLOWED_ORIGINS`, `CORS_ALLOWED_METHODS`, and `CORS_ALLOWED_HEADERS`. Activate the `prod` profile in production. Never reuse the local or test profile's fallback keys outside development and tests.
+The base configuration requires deployment values instead of embedding database connection details. Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`. When a REST API is generated, also configure `CORS_ALLOWED_ORIGINS`, `CORS_ALLOWED_METHODS`, and `CORS_ALLOWED_HEADERS`. With Security enabled, set `JWT_SECRET` to a Base64-encoded random key containing at least 256 bits. Activate the `prod` profile in production. Never reuse the local or test profile's fallback keys outside development and tests.
 
 Spring Boot does not automatically load a generic `.env` file. Export variables in the shell, configure them in the IDE, or inject them through the deployment platform.
 {{- if .AsyncSupport }}

@@ -11,6 +11,9 @@ func NewSecurityConfig(pg projectGenerator) *SecurityConfig {
 }
 
 func (s SecurityConfig) generate(pc ProjectConfig) error {
+	if !pc.SecuritySupport && !pc.AxelixSupport {
+		return nil
+	}
 	if err := s.createSrcMainJava(pc); err != nil {
 		return err
 	}
@@ -26,31 +29,36 @@ func (s SecurityConfig) generate(pc ProjectConfig) error {
 func (s SecurityConfig) createSrcMainJava(pc ProjectConfig) error {
 	basePackagePath := strings.ReplaceAll(pc.BasePackage, ".", "/")
 
-	templateMap := map[string]string{
-		"user/Role.java.tmpl":                       "user/domain/Role.java",
-		"user/UserDto.java.tmpl":                    "user/api/UserDto.java",
-		"user/UserService.java.tmpl":                "user/application/UserService.java",
-		"user/SecurityUser.java.tmpl":               "user/security/SecurityUser.java",
-		"user/SecurityUserDetailsService.java.tmpl": "user/security/SecurityUserDetailsService.java",
-		"user/CreateUserCmd.java.tmpl":              "user/application/CreateUserCmd.java",
-		"user/UpdateUserCmd.java.tmpl":              "user/application/UpdateUserCmd.java",
-		"user/UserNotFoundException.java.tmpl":      "user/application/UserNotFoundException.java",
-		"user/UserAccount.java.tmpl":                "user/domain/UserAccount.java",
-		"user/UserProfile.java.tmpl":                "user/application/UserProfile.java",
-		"user/UserRepository.java.tmpl":             "user/application/UserRepository.java",
-		"user/AuthUtils.java.tmpl":                  "user/security/AuthUtils.java",
-		"config/SecurityConfig.java.tmpl":            "config/SecurityConfig.java",
+	templateMap := map[string]string{}
+	if pc.SecuritySupport {
+		templateMap = map[string]string{
+			"user/Role.java.tmpl":                       "user/domain/Role.java",
+			"user/UserDto.java.tmpl":                    "user/api/UserDto.java",
+			"user/UserService.java.tmpl":                "user/application/UserService.java",
+			"user/SecurityUser.java.tmpl":               "user/security/SecurityUser.java",
+			"user/SecurityUserDetailsService.java.tmpl": "user/security/SecurityUserDetailsService.java",
+			"user/CreateUserCmd.java.tmpl":              "user/application/CreateUserCmd.java",
+			"user/UpdateUserCmd.java.tmpl":              "user/application/UpdateUserCmd.java",
+			"user/UserNotFoundException.java.tmpl":      "user/application/UserNotFoundException.java",
+			"user/UserAccount.java.tmpl":                "user/domain/UserAccount.java",
+			"user/UserProfile.java.tmpl":                "user/application/UserProfile.java",
+			"user/UserRepository.java.tmpl":             "user/application/UserRepository.java",
+			"user/SecurityUtils.java.tmpl":              "user/security/SecurityUtils.java",
+			"config/SecurityConfig.java.tmpl":           "config/SecurityConfig.java",
+		}
+	} else if pc.AxelixSupport {
+		templateMap["config/SecurityConfig.java.tmpl"] = "config/SecurityConfig.java"
 	}
-	if pc.PersistenceType == SpringDataJPA {
+	if pc.SecuritySupport && pc.PersistenceType == SpringDataJPA {
 		templateMap["user/JpaUserEntity.java.tmpl"] = "user/persistence/UserEntity.java"
 		templateMap["user/JpaUserEntityRepository.java.tmpl"] = "user/persistence/UserEntityRepository.java"
 		templateMap["user/JpaUserRepository.java.tmpl"] = "user/persistence/JpaUserRepository.java"
 	}
-	if pc.PersistenceType == SpringJdbcClient {
+	if pc.SecuritySupport && pc.PersistenceType == SpringJdbcClient {
 		templateMap["user/JdbcClientUserEntity.java.tmpl"] = "user/persistence/UserEntity.java"
 		templateMap["user/JdbcClientUserRepository.java.tmpl"] = "user/persistence/JdbcClientUserRepository.java"
 	}
-	if pc.PersistenceType == SpringJOOQ {
+	if pc.SecuritySupport && pc.PersistenceType == SpringJOOQ {
 		templateMap["user/JooqUserEntity.java.tmpl"] = "user/persistence/UserEntity.java"
 		if pc.BuildTool == Maven {
 			templateMap["user/JooqUserRepository.java.tmpl"] = "user/persistence/JooqUserRepository.java"
@@ -59,26 +67,24 @@ func (s SecurityConfig) createSrcMainJava(pc ProjectConfig) error {
 			templateMap["user/GradleJooqUserRepository.java.tmpl"] = "user/persistence/JooqUserRepository.java"
 		}
 	}
-	if pc.MyBatisPlusSupport() {
+	if pc.SecuritySupport && pc.MyBatisPlusSupport() {
 		templateMap["user/MyBatisPlusUserEntity.java.tmpl"] = "user/persistence/UserEntity.java"
 		templateMap["user/MyBatisPlusUserMapper.java.tmpl"] = "user/persistence/UserMapper.java"
 		templateMap["user/MyBatisPlusUserRepository.java.tmpl"] = "user/persistence/MyBatisPlusUserRepository.java"
 		templateMap["config/MyBatisPlusConfig.java.tmpl"] = "config/MyBatisPlusConfig.java"
 	}
 
-	if pc.ServerRenderedViews() {
+	if pc.SecuritySupport && pc.ServerRenderedViews() {
 		templateMap["config/WebSecurityConfig.java.tmpl"] = "config/WebSecurityConfig.java"
 		templateMap["config/WebAppExceptionHandler.java.tmpl"] = "config/GlobalExceptionHandler.java"
 		templateMap["user/UserController.java.tmpl"] = "user/api/UserController.java"
 	}
 
-	if pc.RestApiEnabled() {
+	if pc.SecuritySupport && pc.RestApiEnabled() {
 		templateMap["config/JwtWebSecurityConfig.java.tmpl"] = "config/RestApiSecurityConfig.java"
-		templateMap["user/AuthToken.java.tmpl"] = "user/security/AuthToken.java"
-		templateMap["user/TokenHelper.java.tmpl"] = "user/security/TokenHelper.java"
-		templateMap["user/JwtFilter.java.tmpl"] = "user/security/JwtFilter.java"
+		templateMap["user/JsonLoginAuthenticationConverter.java.tmpl"] = "user/security/JsonLoginAuthenticationConverter.java"
+		templateMap["user/JwtAuthenticationSuccessHandler.java.tmpl"] = "user/security/JwtAuthenticationSuccessHandler.java"
 		templateMap["config/RestApiExceptionHandler.java.tmpl"] = "config/GlobalExceptionHandler.java"
-		templateMap["user/AuthController.java.tmpl"] = "user/api/AuthController.java"
 		templateMap["user/UserRestController.java.tmpl"] = "user/api/UserController.java"
 	}
 
@@ -96,15 +102,15 @@ func (s SecurityConfig) createSrcTestJava(pc ProjectConfig) error {
 
 	templateMap := map[string]string{}
 
-	if pc.ServerRenderedViews() {
+	if pc.SecuritySupport && pc.ServerRenderedViews() {
 		templateMap["user/UserControllerTests.java.tmpl"] = "user/api/UserControllerTests.java"
 	}
 
-	if pc.RestApiEnabled() {
-		templateMap["user/AuthControllerTests.java.tmpl"] = "user/api/AuthControllerTests.java"
+	if pc.SecuritySupport && pc.RestApiEnabled() {
+		templateMap["user/AuthenticationFilterTests.java.tmpl"] = "user/api/AuthenticationFilterTests.java"
 		templateMap["user/UserRestControllerTests.java.tmpl"] = "user/api/UserRestControllerTests.java"
 	}
-	if pc.MyBatisPlusSupport() {
+	if pc.SecuritySupport && pc.MyBatisPlusSupport() {
 		templateMap["user/MyBatisPlusUserRepositoryTests.java.tmpl"] = "user/persistence/MyBatisPlusUserRepositoryTests.java"
 		templateMap["user/MyBatisPlusPagedResultTests.java.tmpl"] = "shared/MyBatisPlusPagedResultTests.java"
 		if pc.RestApiEnabled() {
@@ -122,6 +128,9 @@ func (s SecurityConfig) createSrcTestJava(pc ProjectConfig) error {
 }
 
 func (s SecurityConfig) createSrcTestResources(pc ProjectConfig) error {
+	if !pc.SecuritySupport {
+		return nil
+	}
 	templateMap := map[string]string{
 		"test-data.sql.tmpl": "test-data.sql",
 	}

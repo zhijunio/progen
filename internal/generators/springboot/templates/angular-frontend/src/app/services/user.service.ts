@@ -10,7 +10,7 @@ export class UserService {
   private readonly http = inject(HttpClient);
 
   getUserProfile(): Observable<UserProfile> {
-    return this.http.get<UserProfile>(`/api/auth/me`);
+    return this.http.get<UserProfile>(`/api/users/me`);
   }
 
   updateUserProfile(data: UpdateUserRequest): Observable<void> {

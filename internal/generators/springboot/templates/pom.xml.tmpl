@@ -53,7 +53,6 @@
         <spring-modulith.version>{{ .SpringModulithVersion }}</spring-modulith.version>
 {{ end }}
 {{- if .RestApiEnabled }}
-        <jjwt.version>{{ .JjwtVersion }}</jjwt.version>
         <springdoc-openapi.version>{{ .SpringdocOpenapiVersion }}</springdoc-openapi.version>
         <therapi-runtime-javadoc.version>{{ .TherapiRuntimeJavadocVersion }}</therapi-runtime-javadoc.version>
 {{ end }}
@@ -115,10 +114,18 @@
             <version>${datasource-micrometer-spring-boot.version}</version>
         </dependency>
         {{ end }}
+        {{- if or .SecuritySupport .AxelixSupport }}
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        {{- if and .SecuritySupport .RestApiEnabled }}
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+        {{- end }}
+        {{- end }}
         {{- if .ThymeleafSupport }}
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -128,10 +135,12 @@
             <groupId>nz.net.ultraq.thymeleaf</groupId>
             <artifactId>thymeleaf-layout-dialect</artifactId>
         </dependency>
+        {{- if .SecuritySupport }}
         <dependency>
             <groupId>org.thymeleaf.extras</groupId>
             <artifactId>thymeleaf-extras-springsecurity6</artifactId>
         </dependency>
+        {{- end }}
         {{- if .HTMXSupport }}
         <dependency>
             <groupId>io.github.wimdeblauwe</groupId>
@@ -306,25 +315,6 @@
             <version>${htmx.org.version}</version>
         </dependency>
         {{ end }}
-        {{- if .RestApiEnabled }}
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-api</artifactId>
-            <version>${jjwt.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-impl</artifactId>
-            <version>${jjwt.version}</version>
-            <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-jackson</artifactId>
-            <version>${jjwt.version}</version>
-            <scope>runtime</scope>
-        </dependency>
-        {{ end }}
         <dependency>
             <groupId>com.julien-dubois.bootui</groupId>
             <artifactId>bootui-spring-boot-starter</artifactId>
@@ -430,11 +420,13 @@
             <artifactId>spring-boot-starter-jooq-test</artifactId>
         </dependency>
         {{- end }}
+        {{- if or .SecuritySupport .AxelixSupport }}
         <dependency>
               <groupId>org.springframework.boot</groupId>
               <artifactId>spring-boot-starter-security-test</artifactId>
               <scope>test</scope>
         </dependency>
+        {{- end }}
         {{- if eq .DbMigrationTool "Flyway"}}
         <dependency>
               <groupId>org.springframework.boot</groupId>

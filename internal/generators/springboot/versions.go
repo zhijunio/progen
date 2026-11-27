@@ -22,7 +22,6 @@ const (
 	springAIVersion                        = "2.1.0"
 	springModulithVersion                  = "2.2.0"
 	datasourceMicrometerSpringBootVersion  = "2.3.1"
-	jjwtVersion                            = "0.13.0"
 	bootUIVersion                          = "2.5.0"
 	axelixVersion                          = "1.3.1"
 	taikaiVersion                          = "3.0.0"
@@ -76,7 +75,6 @@ type Versions struct {
 	SpringAIVersion                        string
 	SpringModulithVersion                  string
 	DatasourceMicrometerSpringBootVersion  string
-	JjwtVersion                            string
 	BootUIVersion                          string
 	AxelixVersion                          string
 	TaikaiVersion                          string
@@ -132,7 +130,6 @@ func defaultVersions() Versions {
 		DatasourceMicrometerSpringBootVersion:  datasourceMicrometerSpringBootVersion,
 		BootUIVersion:                          bootUIVersion,
 		AxelixVersion:                          axelixVersion,
-		JjwtVersion:                            jjwtVersion,
 		TaikaiVersion:                          taikaiVersion,
 		PalantirJavaFormatVersion:              palantirJavaFormatVersion,
 		TestcontainersJooqCodegenPluginVersion: testcontainersJooqCodegenPluginVersion,

@@ -85,7 +85,7 @@ export const authStore = {
     setState({ user: null, accessToken: null });
   },
 
-  /** Registers a callback invoked when the session expires and the token cannot be refreshed. */
+  /** Registers a callback invoked when the access token expires. */
   onSessionExpired(listener: Listener): () => void {
     sessionExpiredListeners.add(listener);
     return () => sessionExpiredListeners.delete(listener);

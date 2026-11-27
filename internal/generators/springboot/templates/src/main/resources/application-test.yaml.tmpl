@@ -1,9 +1,9 @@
 {{- if .RestApiEnabled }}
 app:
+  {{- if .SecuritySupport }}
   jwt:
-    secret: ${JWT_SECRET:test-only-secret-key-must-not-be-reused-123456}
-  auth:
-    refresh-cookie-secure: false
+    secret: ${JWT_SECRET:dGVzdC1vbmx5LXNlY3JldC1rZXktbXVzdC1ub3QtYmUtcmV1c2VkLTEyMzQ1Ng==}
+  {{- end }}
   cors:
     allowed-origins: http://localhost:3000
     allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS

@@ -14,6 +14,7 @@ func TestComposeJWTSecretDoesNotBlockInfrastructureStartup(t *testing.T) {
 
 	pc := defaultProjectConfig
 	pc.AppName = "composeapp"
+	pc.SecuritySupport = true
 	pc.Versions = defaultVersions()
 	pg := projectGenerator{tmplFS: tmplsFS}
 	require.NoError(t, NewDockerComposeConfig(pg).generate(pc))

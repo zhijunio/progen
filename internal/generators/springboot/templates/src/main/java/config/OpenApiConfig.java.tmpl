@@ -24,11 +24,14 @@ class OpenApiConfig {
                 .description(openApiProps.description())
                 .version(openApiProps.version())
                 .contact(contact);
-        return new OpenAPI()
-                .info(info)
-                .components(new Components().addSecuritySchemes("Bearer", createJwtTokenScheme()));
+        var openApi = new OpenAPI().info(info);
+        {{- if .SecuritySupport }}
+        openApi.components(new Components().addSecuritySchemes("Bearer", createJwtTokenScheme()));
+        {{- end }}
+        return openApi;
     }
 
+    {{- if .SecuritySupport }}
     private SecurityScheme createJwtTokenScheme() {
         return new SecurityScheme()
                 .name("Authorization")
@@ -36,4 +39,5 @@ class OpenApiConfig {
                 .bearerFormat("JWT")
                 .scheme("Bearer");
     }
+    {{- end }}
 }

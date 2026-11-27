@@ -4,7 +4,7 @@ import { authStore } from '../services/authStore';
 
 /**
  * Redirects to the login page (preserving the current URL as `returnUrl`)
- * when the session expires and the access token cannot be refreshed.
+ * when the access token expires.
  */
 export function useAuthNavigation(): void {
   const navigate = useNavigate();

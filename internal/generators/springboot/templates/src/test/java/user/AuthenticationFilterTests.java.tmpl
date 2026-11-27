@@ -1,0 +1,68 @@
+package {{ .BasePackage }}.user.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import {{ .BasePackage }}.BaseIT;
+import java.time.Instant;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.jdbc.Sql;
+
+@Sql("/test-data.sql")
+class AuthenticationFilterTests extends BaseIT {
+
+    @Test
+    void shouldAuthenticateThroughTheSecurityFilterChain() {
+        record LoginResponse(String tokenType, String accessToken, Instant expiresAt) {}
+
+        LoginResponse response = restTestClient.post()
+                .uri("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""
+                        {"email":"admin@example.com","password":"admin"}
+                        """)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .returnResult(LoginResponse.class)
+                .getResponseBody();
+
+        assertThat(response).isNotNull();
+        assertThat(response.tokenType()).isEqualTo("Bearer");
+        assertThat(response.accessToken()).isNotBlank();
+        assertThat(response.expiresAt()).isAfter(Instant.now());
+    }
+
+    @Test
+    void shouldRejectInvalidCredentials() {
+        restTestClient.post()
+                .uri("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""{"email":"admin@example.com","password":"wrong"}""")
+                .exchange()
+                .expectStatus()
+                .isUnauthorized();
+    }
+
+    @Test
+    void shouldGetCurrentUserWithValidBearerToken() {
+        String token = getAuthToken("admin@example.com", "admin");
+        UserDto user = restTestClient.get()
+                .uri("/api/users/me")
+                .header("Authorization", "Bearer " + token)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .returnResult(UserDto.class)
+                .getResponseBody();
+
+        assertThat(user).isNotNull();
+        assertThat(user.email()).isEqualTo("admin@example.com");
+        assertThat(user.name()).isEqualTo("Administrator");
+    }
+
+    @Test
+    void shouldRejectProtectedRoutesWithoutAuthentication() {
+        restTestClient.get().uri("/api/users/me").exchange().expectStatus().isUnauthorized();
+    }
+}

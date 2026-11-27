@@ -20,14 +20,16 @@ func (t ThymeleafConfig) generate(pc ProjectConfig) error {
 
 func (t ThymeleafConfig) createSrcMainResources(pc ProjectConfig) error {
 	templateMap := map[string]string{
-		"static/css/styles.css":            "static/css/styles.css",
-		"templates/index.html.tmpl":        "templates/index.html",
-		"templates/layout.html.tmpl":       "templates/layout.html",
-		"templates/error/404.html.tmpl":    "templates/error/404.html",
-		"templates/error/500.html.tmpl":    "templates/error/500.html",
-		"templates/login.html.tmpl":        "templates/login.html",
-		"templates/registration.html.tmpl": "templates/registration.html",
-		"templates/error/403.html.tmpl":    "templates/error/403.html",
+		"static/css/styles.css":         "static/css/styles.css",
+		"templates/index.html.tmpl":     "templates/index.html",
+		"templates/layout.html.tmpl":    "templates/layout.html",
+		"templates/error/404.html.tmpl": "templates/error/404.html",
+		"templates/error/500.html.tmpl": "templates/error/500.html",
+		"templates/error/403.html.tmpl": "templates/error/403.html",
+	}
+	if pc.SecuritySupport {
+		templateMap["templates/login.html.tmpl"] = "templates/login.html"
+		templateMap["templates/registration.html.tmpl"] = "templates/registration.html"
 	}
 	for tmpl, filePath := range templateMap {
 		err := t.pg.executeTemplate(pc, srcMainResourcesPath+tmpl, srcMainResourcesPath+filePath)

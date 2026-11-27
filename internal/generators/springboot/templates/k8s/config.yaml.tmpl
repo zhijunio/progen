@@ -50,8 +50,8 @@ metadata:
   name: {{ .ArtifactID }}-secrets
 type: Opaque
 stringData:
-{{- if .RestApiEnabled }}
-  jwt_secret: "REPLACE_WITH_A_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS"
+{{- if and .RestApiEnabled .SecuritySupport }}
+  jwt_secret: "REPLACE_WITH_BASE64_256_BIT_SECRET"
 {{- end }}
 {{- if eq .DbType "PostgreSQL" }}
   db_username: "REPLACE_WITH_DATABASE_USERNAME"

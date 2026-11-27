@@ -1,6 +1,6 @@
 package {{ .BasePackage }}.user.api;
 
-import {{ .BasePackage }}.user.security.AuthUtils;
+import {{ .BasePackage }}.user.security.SecurityUtils;
 import {{ .BasePackage }}.user.application.CreateUserCmd;
 import {{ .BasePackage }}.user.application.UpdateUserCmd;
 import {{ .BasePackage }}.user.application.UserService;
@@ -25,6 +25,16 @@ class UserController {
         this.userService = userService;
     }
 
+    @GetMapping("/me")
+    @SecurityRequirement(name = "Bearer")
+    ResponseEntity<UserDto> findCurrentUser() {
+        var currentUserId = SecurityUtils.getCurrentUserIdOrThrow();
+        var user = userService.findById(currentUserId)
+                .orElseThrow(() -> new UserNotFoundException("User with id " + currentUserId + " not found"));
+        return ResponseEntity.ok(new UserDto(
+                user.id(), user.name(), user.email(), user.role(), user.createdAt()));
+    }
+
     /** Creates a user account from the submitted registration details.
      *
      * @return the created user's public profile
@@ -44,7 +54,7 @@ class UserController {
     @PutMapping("/me")
     @SecurityRequirement(name = "Bearer")
     ResponseEntity<Void> updateUser(@RequestBody @Valid UpdateUserRequest request) {
-        var currentUserId = AuthUtils.getCurrentUserIdOrThrow();
+        var currentUserId = SecurityUtils.getCurrentUserIdOrThrow();
         var cmd = new UpdateUserCmd(request.name());
         userService.updateUser(currentUserId, cmd);
         return ResponseEntity.ok().build();

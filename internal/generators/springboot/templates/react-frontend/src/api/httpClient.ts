@@ -1,5 +1,4 @@
 import { authStore } from '../services/authStore';
-import type { RefreshTokenResponse } from '../models/auth';
 
 /**
  * Error thrown for non-2xx responses.
@@ -21,9 +20,7 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
 }
 
-const AUTH_ENDPOINTS_WITHOUT_REFRESH = ['/api/auth/login', '/api/auth/refresh'];
-
-let refreshInProgress: Promise<RefreshTokenResponse> | null = null;
+const AUTH_ENDPOINTS_WITHOUT_SESSION = ['/api/auth/login'];
 
 async function parseBody(response: Response): Promise<unknown> {
   const text = await response.text();
@@ -78,45 +75,18 @@ async function toResult<T>(response: Response): Promise<T> {
 }
 
 /**
- * Requests a new access token using the HTTP-only refresh token cookie.
- * Concurrent callers share the same in-flight request.
- */
-export function refreshAccessToken(): Promise<RefreshTokenResponse> {
-  if (!refreshInProgress) {
-    refreshInProgress = send('/api/auth/refresh', { method: 'POST', credentials: 'include' })
-      .then((response) => toResult<RefreshTokenResponse>(response))
-      .then((result) => {
-        authStore.setAccessToken(result.accessToken);
-        return result;
-      })
-      .finally(() => {
-        refreshInProgress = null;
-      });
-  }
-  return refreshInProgress;
-}
-
-/**
  * Performs an HTTP request against the backend API.
- * On a 401 response it transparently refreshes the access token and retries once.
- * If the refresh fails, the user is logged out and session-expired listeners are notified.
+ * A 401 response clears the local session. The user must authenticate again after the access token expires.
  */
 export async function request<T>(url: string, options: RequestOptions = {}): Promise<T> {
   const response = await send(url, options);
 
-  const skipRefresh = AUTH_ENDPOINTS_WITHOUT_REFRESH.some((path) => url.includes(path));
-  if (response.status !== 401 || skipRefresh) {
-    return toResult<T>(response);
-  }
-
-  try {
-    await refreshAccessToken();
-  } catch (refreshError) {
+  const isLoginRequest = AUTH_ENDPOINTS_WITHOUT_SESSION.some((path) => url.includes(path));
+  if (response.status === 401 && !isLoginRequest) {
     authStore.clear();
     authStore.notifySessionExpired();
-    throw refreshError;
   }
-  return toResult<T>(await send(url, options));
+  return toResult<T>(response);
 }
 
 export const http = {
