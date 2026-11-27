@@ -38,6 +38,7 @@ func Choices() ConfigChoices {
 			{SpringDataJPA.String(), SpringDataJPA.String()},
 			{SpringJdbcClient.String(), SpringJdbcClient.String()},
 			{SpringJOOQ.String(), SpringJOOQ.String()},
+			{MyBatisPlus.String(), MyBatisPlus.String()},
 		},
 		DatabaseTypes: []Choice{
 			{PostgreSQL.String(), PostgreSQL.String()},
@@ -71,6 +72,8 @@ var baseFeatures = []string{
 	FeatureRabbitMQSupport,
 	FeatureRedisCachingSupport,
 	FeatureOpenTelemetrySupport,
+	FeatureAsyncSupport,
+	FeatureSpringModulithSupport,
 	FeatureK8sSupport,
 }
 
@@ -95,6 +98,8 @@ func (pc *ProjectConfig) SetFeatures(features []string) {
 	pc.RabbitMQSupport = slices.Contains(features, FeatureRabbitMQSupport)
 	pc.RedisCachingSupport = slices.Contains(features, FeatureRedisCachingSupport)
 	pc.OpenTelemetrySupport = slices.Contains(features, FeatureOpenTelemetrySupport)
+	pc.AsyncSupport = slices.Contains(features, FeatureAsyncSupport)
+	pc.SpringModulithSupport = slices.Contains(features, FeatureSpringModulithSupport)
 	pc.K8sSupport = slices.Contains(features, FeatureK8sSupport)
 }
 
@@ -107,6 +112,8 @@ func (pc ProjectConfig) EnabledFeatures() []string {
 		FeatureRabbitMQSupport:       pc.RabbitMQSupport,
 		FeatureRedisCachingSupport:   pc.RedisCachingSupport,
 		FeatureOpenTelemetrySupport:  pc.OpenTelemetrySupport,
+		FeatureAsyncSupport:          pc.AsyncSupport,
+		FeatureSpringModulithSupport: pc.SpringModulithSupport,
 		FeatureK8sSupport:            pc.K8sSupport,
 		FeatureHTMXSupport:           pc.HTMXSupport,
 	}

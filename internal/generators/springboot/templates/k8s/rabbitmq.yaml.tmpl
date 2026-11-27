@@ -41,6 +41,12 @@ spec:
               containerPort: 15672
           env:
             - name: RABBITMQ_DEFAULT_USER
-              value: guest
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .ArtifactID }}-secrets
+                  key: rabbitmq_username
             - name: RABBITMQ_DEFAULT_PASS
-              value: guest
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .ArtifactID }}-secrets
+                  key: rabbitmq_password

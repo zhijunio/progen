@@ -66,6 +66,7 @@ const (
 	PersistenceSpringDataJPA    PersistenceFramework = "spring-data-jpa"
 	PersistenceSpringJdbcClient PersistenceFramework = "spring-jdbc-client"
 	PersistenceJOOQ             PersistenceFramework = "jooq"
+	PersistenceMyBatisPlus      PersistenceFramework = "mybatis-plus"
 )
 
 // Feature is an optional capability of the generated project.
@@ -77,6 +78,8 @@ const (
 	FeatureRabbitMQ       Feature = "rabbitmq"
 	FeatureRedisCaching   Feature = "redis-caching"
 	FeatureOpenTelemetry  Feature = "opentelemetry"
+	FeatureAsync          Feature = "async"
+	FeatureSpringModulith Feature = "spring-modulith"
 	FeatureKubernetes     Feature = "kubernetes"
 	FeatureAxelix         Feature = "axelix"
 )
@@ -174,11 +177,11 @@ func Validate(configuration GeneratorConfiguration) error {
 	if !slices.Contains([]MigrationTool{MigrationFlyway, MigrationLiquibase}, database.MigrationTool) {
 		return fmt.Errorf("unsupported migration tool %q", database.MigrationTool)
 	}
-	if !slices.Contains([]PersistenceFramework{PersistenceSpringDataJPA, PersistenceSpringJdbcClient, PersistenceJOOQ}, database.PersistenceFramework) {
+	if !slices.Contains([]PersistenceFramework{PersistenceSpringDataJPA, PersistenceSpringJdbcClient, PersistenceJOOQ, PersistenceMyBatisPlus}, database.PersistenceFramework) {
 		return fmt.Errorf("unsupported persistence framework %q", database.PersistenceFramework)
 	}
 
-	supportedFeatures := []Feature{FeatureEmail, FeatureSpringCloudAWS, FeatureRabbitMQ, FeatureRedisCaching, FeatureOpenTelemetry, FeatureKubernetes, FeatureAxelix}
+	supportedFeatures := []Feature{FeatureEmail, FeatureSpringCloudAWS, FeatureRabbitMQ, FeatureRedisCaching, FeatureOpenTelemetry, FeatureAsync, FeatureSpringModulith, FeatureKubernetes, FeatureAxelix}
 	for _, feature := range configuration.Features {
 		if !slices.Contains(supportedFeatures, feature) {
 			return fmt.Errorf("unsupported feature %q", feature)

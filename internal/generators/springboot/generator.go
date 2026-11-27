@@ -39,6 +39,8 @@ type ProjectConfig struct {
 	RabbitMQSupport       bool
 	RedisCachingSupport   bool
 	OpenTelemetrySupport  bool
+	AsyncSupport          bool
+	SpringModulithSupport bool
 	AxelixSupport         bool
 	K8sSupport            bool
 	SpringAIModels        []AIModelProvider
@@ -77,6 +79,11 @@ func (pc ProjectConfig) ServerRenderedViews() bool {
 // SpringAISupport reports whether any Spring AI chat model provider is selected.
 func (pc ProjectConfig) SpringAISupport() bool {
 	return len(pc.SpringAIModels) > 0
+}
+
+// MyBatisPlusSupport reports whether MyBatis-Plus persistence is selected.
+func (pc ProjectConfig) MyBatisPlusSupport() bool {
+	return pc.PersistenceType == MyBatisPlus
 }
 
 // OllamaSupport reports whether the Spring AI Ollama chat model is selected.
@@ -148,6 +155,7 @@ var defaultProjectConfig = ProjectConfig{
 	RabbitMQSupport:       false,
 	RedisCachingSupport:   false,
 	OpenTelemetrySupport:  false,
+	AsyncSupport:          false,
 	K8sSupport:            false,
 	SpringAIModels:        []AIModelProvider{},
 }
@@ -264,10 +272,10 @@ func (pg projectGenerator) generate(ctx context.Context, pc ProjectConfig) error
 		NewThymeleafConfig(pg),
 		NewJteConfig(pg),
 		NewDbMigrationsConfig(pg),
-		NewSpringModulithConfig(pg),
 		NewSecurityConfig(pg),
 		NewSpringCloudAwsConfig(pg),
 		NewEmailConfig(pg),
+		NewAsyncConfig(pg),
 		NewRabbitMQConfig(pg),
 		NewRedisCachingConfig(pg),
 		NewSpringAIConfig(pg),
@@ -283,6 +291,9 @@ func (pg projectGenerator) generate(ctx context.Context, pc ProjectConfig) error
 		NewAngularConfig(pg),
 		NewReactConfig(pg),
 		NewAIConfig(pg),
+	}
+	if pc.SpringModulithSupport {
+		generators = append(generators, NewSpringModulithConfig(pg))
 	}
 
 	for _, gen := range generators {

@@ -1,7 +1,12 @@
 package {{ .BasePackage }};
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.time.Duration;
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -10,18 +15,19 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public record ApplicationProperties(
         {{- if .RestApiEnabled }}
-        @Valid CorsProperties cors,
-        @Valid OpenApiProperties openApi,
-        @Valid JwtProperties jwt
+        @NotNull @Valid CorsProperties cors,
+        @NotNull @Valid OpenApiProperties openApi,
+        @NotNull @Valid JwtProperties jwt,
+        @NotNull @Valid AuthProperties auth
         {{ end }}
         ) {
 
 {{- if .RestApiEnabled }}
     public record CorsProperties(
         @DefaultValue("/**") String pathPattern,
-        @DefaultValue("*") String allowedOrigins,
-        @DefaultValue("*") String allowedMethods,
-        @DefaultValue("*") String allowedHeaders) {}
+        @NotEmpty List<String> allowedOrigins,
+        @NotEmpty List<String> allowedMethods,
+        @NotEmpty List<String> allowedHeaders) {}
 
     public record OpenApiProperties(
             @DefaultValue("Blog API") String title,
@@ -37,9 +43,17 @@ public record ApplicationProperties(
     }
 
     public record JwtProperties(
-            @DefaultValue("{{ .AppName }}") String issuer,
-            @DefaultValue("604800") Long expiresIn,
-            @NotEmpty String secret) {}
+            @NotBlank @DefaultValue("{{ .AppName }}") String issuer,
+            @NotNull @DefaultValue("7d") Duration expiresIn,
+            @NotBlank @Size(min = 32) String secret) {
+        public JwtProperties {
+            if (expiresIn == null || expiresIn.isNegative() || expiresIn.isZero()) {
+                throw new IllegalArgumentException("app.jwt.expires-in must be greater than zero");
+            }
+        }
+    }
+
+    public record AuthProperties(@DefaultValue("true") boolean refreshCookieSecure) {}
 {{ end }}
 
 }

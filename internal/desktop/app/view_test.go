@@ -273,10 +273,11 @@ func TestGeneratesTheSelection(t *testing.T) {
 	click(t, tt, "HTMX")
 	goToSection(t, tt, "Database")
 	click(t, tt, "MySQL")
-	click(t, tt, "jOOQ")
+	click(t, tt, "MyBatis-Plus")
 	click(t, tt, "Liquibase")
 	goToSection(t, tt, "Features")
 	click(t, tt, "Email")
+	click(t, tt, "Async Processing")
 	click(t, tt, "Anthropic")
 	click(t, tt, "Ollama")
 	next(t, w, tt)
@@ -287,8 +288,8 @@ func TestGeneratesTheSelection(t *testing.T) {
 	want := config.GeneratorConfiguration{
 		Project:  config.ProjectSettings{AppName: "orders", AppVersion: "1.0.0", GroupID: "dev.sivalabs", ArtifactID: "demo", PackageName: "dev.sivalabs.demo", BuildTool: config.BuildToolGradle, TaskRunner: config.TaskRunnerMise},
 		Frontend: config.FrontendSettings{Type: config.FrontendJTE, HTMX: true},
-		Database: config.DatabaseSettings{Engine: config.DatabaseMySQL, MigrationTool: config.MigrationLiquibase, PersistenceFramework: config.PersistenceJOOQ},
-		Features: []config.Feature{config.FeatureEmail},
+		Database: config.DatabaseSettings{Engine: config.DatabaseMySQL, MigrationTool: config.MigrationLiquibase, PersistenceFramework: config.PersistenceMyBatisPlus},
+		Features: []config.Feature{config.FeatureEmail, config.FeatureAsync},
 		AIModels: []config.AIModel{config.AIModelOllama, config.AIModelAnthropic}, // canonical order
 	}
 	if generated.Project != want.Project || generated.Frontend != want.Frontend || generated.Database != want.Database ||

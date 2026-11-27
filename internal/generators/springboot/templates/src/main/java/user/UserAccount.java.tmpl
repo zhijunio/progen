@@ -1,0 +1,13 @@
+package {{ .BasePackage }}.user.domain;
+
+import java.time.Instant;
+
+public record UserAccount(
+        Long id,
+        String name,
+        String email,
+        String password,
+        Role role,
+        Instant createdAt,
+        Instant updatedAt,
+        Long version) {}

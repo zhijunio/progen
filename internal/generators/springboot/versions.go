@@ -9,10 +9,10 @@ const (
 	gradleGitPropertiesVersion             = "4.0.1"
 	spotlessGradlePluginVersion            = "8.12.0"
 	spotlessMavenPluginVersion             = "3.12.0"
-	springModulithVersion                  = "2.2.0"
 	springCloudAWSVersion                  = "4.2.2"
 	springBootFlociTcVersion               = "2.16.1"
 	springdocOpenapiVersion                = "3.2.1"
+	therapiRuntimeJavadocVersion           = "0.16.0"
 	tcMailpitVersion                       = "1.4.0"
 	fontAwesomeVersion                     = "7.3.0"
 	htmxVersion                            = "4.0.2"
@@ -20,17 +20,18 @@ const (
 	htmxSpringBootVersion                  = "6.0.1"
 	jteVersion                             = "3.2.5"
 	springAIVersion                        = "2.1.0"
+	springModulithVersion                  = "2.2.0"
 	datasourceMicrometerSpringBootVersion  = "2.3.1"
 	jjwtVersion                            = "0.13.0"
 	bootUIVersion                          = "2.5.0"
 	axelixVersion                          = "1.3.1"
-	archunitVersion                        = "1.5.1"
 	taikaiVersion                          = "3.0.0"
 	palantirJavaFormatVersion              = "2.103.0"
 	testcontainersJooqCodegenPluginVersion = "1.0.0"
 	jacocoMavenPluginVersion               = "0.8.16"
 	frontendMavenPluginVersion             = "2.0.2"
 	gradleNodePluginVersion                = "7.1.0"
+	mybatisPlusVersion                     = "3.5.18"
 	nodeVersion                            = "26.13.1"
 	npmVersion                             = "12.2.3"
 	mavenAntrunPluginVersion               = "3.2.0"
@@ -62,10 +63,10 @@ type Versions struct {
 	GradleGitPropertiesVersion             string
 	SpotlessGradlePluginVersion            string
 	SpotlessMavenPluginVersion             string
-	SpringModulithVersion                  string
 	SpringCloudAWSVersion                  string
 	SpringBootFlociTcVersion               string
 	SpringdocOpenapiVersion                string
+	TherapiRuntimeJavadocVersion           string
 	TcMailpitVersion                       string
 	FontAwesomeVersion                     string
 	HtmxVersion                            string
@@ -73,17 +74,18 @@ type Versions struct {
 	HtmxSpringBootVersion                  string
 	JteVersion                             string
 	SpringAIVersion                        string
+	SpringModulithVersion                  string
 	DatasourceMicrometerSpringBootVersion  string
 	JjwtVersion                            string
 	BootUIVersion                          string
 	AxelixVersion                          string
-	ArchunitVersion                        string
 	TaikaiVersion                          string
 	PalantirJavaFormatVersion              string
 	TestcontainersJooqCodegenPluginVersion string
 	JacocoMavenPluginVersion               string
 	FrontendMavenPluginVersion             string
 	GradleNodePluginVersion                string
+	MybatisPlusVersion                     string
 	NodeVersion                            string
 	NpmVersion                             string
 	MavenAntrunPluginVersion               string
@@ -115,10 +117,10 @@ func defaultVersions() Versions {
 		GradleGitPropertiesVersion:             gradleGitPropertiesVersion,
 		SpotlessGradlePluginVersion:            spotlessGradlePluginVersion,
 		SpotlessMavenPluginVersion:             spotlessMavenPluginVersion,
-		SpringModulithVersion:                  springModulithVersion,
 		SpringCloudAWSVersion:                  springCloudAWSVersion,
 		SpringBootFlociTcVersion:               springBootFlociTcVersion,
 		SpringdocOpenapiVersion:                springdocOpenapiVersion,
+		TherapiRuntimeJavadocVersion:           therapiRuntimeJavadocVersion,
 		TcMailpitVersion:                       tcMailpitVersion,
 		FontAwesomeVersion:                     fontAwesomeVersion,
 		HtmxVersion:                            htmxVersion,
@@ -126,17 +128,18 @@ func defaultVersions() Versions {
 		HtmxSpringBootVersion:                  htmxSpringBootVersion,
 		JteVersion:                             jteVersion,
 		SpringAIVersion:                        springAIVersion,
+		SpringModulithVersion:                  springModulithVersion,
 		DatasourceMicrometerSpringBootVersion:  datasourceMicrometerSpringBootVersion,
 		BootUIVersion:                          bootUIVersion,
 		AxelixVersion:                          axelixVersion,
 		JjwtVersion:                            jjwtVersion,
-		ArchunitVersion:                        archunitVersion,
 		TaikaiVersion:                          taikaiVersion,
 		PalantirJavaFormatVersion:              palantirJavaFormatVersion,
 		TestcontainersJooqCodegenPluginVersion: testcontainersJooqCodegenPluginVersion,
 		JacocoMavenPluginVersion:               jacocoMavenPluginVersion,
 		FrontendMavenPluginVersion:             frontendMavenPluginVersion,
 		GradleNodePluginVersion:                gradleNodePluginVersion,
+		MybatisPlusVersion:                     mybatisPlusVersion,
 		NodeVersion:                            nodeVersion,
 		NpmVersion:                             npmVersion,
 		MavenAntrunPluginVersion:               mavenAntrunPluginVersion,

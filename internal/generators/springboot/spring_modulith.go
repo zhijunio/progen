@@ -11,41 +11,13 @@ func NewSpringModulithConfig(pg projectGenerator) *SpringModulithConfig {
 }
 
 func (s SpringModulithConfig) generate(pc ProjectConfig) error {
-	if err := s.createSrcMainJava(pc); err != nil {
-		return err
-	}
-	if err := s.createSrcTestJava(pc); err != nil {
-		return err
-	}
-	return nil
-}
-
-func (s SpringModulithConfig) createSrcMainJava(pc ProjectConfig) error {
 	basePackagePath := strings.ReplaceAll(pc.BasePackage, ".", "/")
-
-	templateMap := map[string]string{
-		"shared/package-info.java.tmpl": "shared/package-info.java",
+	files := map[string]string{
+		srcMainJavaPath + "shared/package-info.java.tmpl": srcMainJavaPath + basePackagePath + "/shared/package-info.java",
+		srcTestJavaPath + "ModularityTests.java.tmpl":     srcTestJavaPath + basePackagePath + "/ModularityTests.java",
 	}
-
-	for tmpl, filePath := range templateMap {
-		err := s.pg.executeTemplate(pc, srcMainJavaPath+tmpl, srcMainJavaPath+basePackagePath+"/"+filePath)
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (s SpringModulithConfig) createSrcTestJava(pc ProjectConfig) error {
-	basePackagePath := strings.ReplaceAll(pc.BasePackage, ".", "/")
-
-	templateMap := map[string]string{
-		"ModularityTests.java.tmpl": "ModularityTests.java",
-	}
-
-	for tmpl, filePath := range templateMap {
-		err := s.pg.executeTemplate(pc, srcTestJavaPath+tmpl, srcTestJavaPath+basePackagePath+"/"+filePath)
-		if err != nil {
+	for template, destination := range files {
+		if err := s.pg.executeTemplate(pc, template, destination); err != nil {
 			return err
 		}
 	}

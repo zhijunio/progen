@@ -1,6 +1,6 @@
 package {{ .BasePackage }}.config;
 
-import {{ .BasePackage }}.users.JwtFilter;
+import {{ .BasePackage }}.user.security.JwtFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -14,11 +14,10 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 @Configuration
 @EnableWebSecurity
-class WebSecurityConfig {
+class RestApiSecurityConfig {
     private static final String[] PUBLIC_RESOURCES = {
         "/favicon.ico",
         "/actuator/health/**",
@@ -30,11 +29,12 @@ class WebSecurityConfig {
 
     private final JwtFilter jwtFilter;
 
-    WebSecurityConfig(JwtFilter jwtFilter) {
+    RestApiSecurityConfig(JwtFilter jwtFilter) {
         this.jwtFilter = jwtFilter;
     }
 
     @Bean
+    @Order(1)
     SecurityFilterChain securityFilterChain(HttpSecurity http) {
         String[] unsecuredPaths = {
             "/api/auth/login", "/api/auth/refresh"
@@ -50,7 +50,7 @@ class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/users")
                 .permitAll()
                 .anyRequest()
-                .permitAll());
+                .authenticated());
         http.addFilterBefore(jwtFilter, BasicAuthenticationFilter.class);
         http.exceptionHandling(c -> c.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));

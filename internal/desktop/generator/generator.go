@@ -216,6 +216,7 @@ func toProjectConfig(configuration config.GeneratorConfiguration) springboot.Pro
 		config.PersistenceSpringDataJPA:    springboot.SpringDataJPA,
 		config.PersistenceSpringJdbcClient: springboot.SpringJdbcClient,
 		config.PersistenceJOOQ:             springboot.SpringJOOQ,
+		config.PersistenceMyBatisPlus:      springboot.MyBatisPlus,
 	}
 
 	aiModels := []springboot.AIModelProvider{}
@@ -241,6 +242,8 @@ func toProjectConfig(configuration config.GeneratorConfiguration) springboot.Pro
 		RabbitMQSupport:       slices.Contains(features, config.FeatureRabbitMQ),
 		RedisCachingSupport:   slices.Contains(features, config.FeatureRedisCaching),
 		OpenTelemetrySupport:  slices.Contains(features, config.FeatureOpenTelemetry),
+		AsyncSupport:          slices.Contains(features, config.FeatureAsync),
+		SpringModulithSupport: slices.Contains(features, config.FeatureSpringModulith),
 		K8sSupport:            slices.Contains(features, config.FeatureKubernetes),
 		AxelixSupport:         slices.Contains(features, config.FeatureAxelix),
 		HTMXSupport:           configuration.Frontend.HTMX && config.IsServerRendered(configuration.Frontend.Type),

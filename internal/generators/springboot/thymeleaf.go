@@ -29,7 +29,6 @@ func (t ThymeleafConfig) createSrcMainResources(pc ProjectConfig) error {
 		"templates/registration.html.tmpl": "templates/registration.html",
 		"templates/error/403.html.tmpl":    "templates/error/403.html",
 	}
-
 	for tmpl, filePath := range templateMap {
 		err := t.pg.executeTemplate(pc, srcMainResourcesPath+tmpl, srcMainResourcesPath+filePath)
 		if err != nil {

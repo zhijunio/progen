@@ -59,12 +59,13 @@ const (
 	SpringDataJPA    PersistenceType = "Spring Data JPA"
 	SpringJdbcClient PersistenceType = "Spring JdbcClient"
 	SpringJOOQ       PersistenceType = "jOOQ"
+	MyBatisPlus      PersistenceType = "MyBatis-Plus"
 )
 
 func (p PersistenceType) String() string { return string(p) }
 
 func (p PersistenceType) IsValid() bool {
-	return p == SpringDataJPA || p == SpringJdbcClient || p == SpringJOOQ
+	return p == SpringDataJPA || p == SpringJdbcClient || p == SpringJOOQ || p == MyBatisPlus
 }
 
 const (
@@ -135,6 +136,8 @@ const FeatureEmailSupport = "Email"
 const FeatureRabbitMQSupport = "RabbitMQ"
 const FeatureRedisCachingSupport = "Redis Caching"
 const FeatureOpenTelemetrySupport = "OpenTelemetry"
+const FeatureAsyncSupport = "Async Processing"
+const FeatureSpringModulithSupport = "Spring Modulith"
 const FeatureAxelixSupport = "Axelix"
 const FeatureK8sSupport = "Kubernetes Manifests"
 

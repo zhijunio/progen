@@ -13,7 +13,6 @@ export interface LoginResponse {
 
 export interface RefreshTokenResponse {
   accessToken: string;
-  refreshToken: string;
 }
 
 export interface RegisterRequest {

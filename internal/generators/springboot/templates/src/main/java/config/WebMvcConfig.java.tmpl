@@ -22,9 +22,10 @@ class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping(props.cors().pathPattern())
-                .allowedOriginPatterns(props.cors().allowedOrigins())
-                .allowedMethods(props.cors().allowedMethods())
-                .allowedHeaders(props.cors().allowedHeaders());
+                .allowedOrigins(props.cors().allowedOrigins().toArray(String[]::new))
+                .allowedMethods(props.cors().allowedMethods().toArray(String[]::new))
+                .allowedHeaders(props.cors().allowedHeaders().toArray(String[]::new))
+                .allowCredentials(true);
     }
     {{ end }}
 

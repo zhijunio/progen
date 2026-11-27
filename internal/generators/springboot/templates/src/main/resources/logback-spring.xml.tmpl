@@ -1,17 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
-    <include resource="org/springframework/boot/logging/logback/base.xml"/>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    {{- if not .OpenTelemetrySupport }}
+    <property name="LOG_FILE" value="${LOG_FILE:-logs/{{ .ArtifactID }}.log}"/>
+    {{- end }}
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+    {{- if not .OpenTelemetrySupport }}
+    <include resource="org/springframework/boot/logging/logback/file-appender.xml"/>
+    {{- end }}
 
+    {{- if .OpenTelemetrySupport }}
     <appender name="OTEL" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender">
         <captureExperimentalAttributes>true</captureExperimentalAttributes>
         <mdcAttributesIncluded>request-*,user-?</mdcAttributesIncluded>
         <mdcAttributesExcluded>*-secret</mdcAttributesExcluded>
     </appender>
-
-    <logger name="{{ .BasePackage }}" level="DEBUG"/>
+    {{- end }}
 
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
+        {{- if .OpenTelemetrySupport }}
         <appender-ref ref="OTEL"/>
+        {{- else }}
+        <appender-ref ref="FILE"/>
+        {{- end }}
     </root>
 </configuration>

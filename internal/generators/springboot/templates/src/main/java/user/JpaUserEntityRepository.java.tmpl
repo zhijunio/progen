@@ -1,0 +1,16 @@
+package {{ .BasePackage }}.user.persistence;
+
+import java.util.Optional;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+interface UserEntityRepository extends JpaRepository<UserEntity, Long> {
+    Optional<UserEntity> findByEmailIgnoreCase(String email);
+
+    @Modifying
+    @Query("update UserEntity u set u.name = :name, u.updatedAt = CURRENT_TIMESTAMP, u.version = u.version + 1 where u.id = :id and u.version = :version")
+    int updateUser(@Param("id") Long id, @Param("version") Long version, @Param("name") String name);
+
+}

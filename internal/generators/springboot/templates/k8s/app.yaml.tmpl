@@ -34,7 +34,7 @@ spec:
             - containerPort: 8080
           env:
             - name: SPRING_PROFILES_ACTIVE
-              value: kubernetes
+              value: prod,kubernetes
             - name: DB_URL
               valueFrom:
                 configMapKeyRef:
@@ -50,6 +50,28 @@ spec:
                 secretKeyRef:
                   name: {{ .ArtifactID }}-secrets
                   key: db_password
+{{- if .RestApiEnabled }}
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .ArtifactID }}-secrets
+                  key: jwt_secret
+            - name: CORS_ALLOWED_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ .ArtifactID }}-configmap
+                  key: cors_allowed_origins
+            - name: CORS_ALLOWED_METHODS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ .ArtifactID }}-configmap
+                  key: cors_allowed_methods
+            - name: CORS_ALLOWED_HEADERS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ .ArtifactID }}-configmap
+                  key: cors_allowed_headers
+{{- end }}
 {{- if .EmailSupport }}
             - name: EMAIL_HOST
               valueFrom:
@@ -95,6 +117,16 @@ spec:
                 configMapKeyRef:
                   name: {{ .ArtifactID }}-configmap
                   key: rabbitmq_port
+            - name: SPRING_RABBITMQ_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .ArtifactID }}-secrets
+                  key: rabbitmq_username
+            - name: SPRING_RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .ArtifactID }}-secrets
+                  key: rabbitmq_password
 {{- end }}
 {{- if .SpringAISupport }}
             - name: SPRING_AI_MODEL_CHAT

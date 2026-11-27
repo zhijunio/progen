@@ -1,0 +1,94 @@
+package {{ .BasePackage }}.user.persistence;
+
+import {{ .BasePackage }}.user.application.UserRepository;
+import {{ .BasePackage }}.user.domain.Role;
+import {{ .BasePackage }}.user.domain.UserAccount;
+
+import java.time.Instant;
+import java.util.Optional;
+import org.jooq.DSLContext;
+import org.jooq.Field;
+import org.jooq.Record;
+import org.jooq.Table;
+import org.springframework.stereotype.Repository;
+
+import static org.jooq.impl.DSL.field;
+import static org.jooq.impl.DSL.lower;
+import static org.jooq.impl.DSL.table;
+
+@Repository
+class JooqUserRepository implements UserRepository {
+    private static final Table<Record> USERS = table("users");
+    private static final Field<Long> ID = field("id", Long.class);
+    private static final Field<String> NAME = field("name", String.class);
+    private static final Field<String> EMAIL = field("email", String.class);
+    private static final Field<String> PASSWORD = field("password", String.class);
+    private static final Field<String> ROLE = field("role", String.class);
+    private static final Field<Instant> CREATED_AT = field("created_at", Instant.class);
+    private static final Field<Instant> UPDATED_AT = field("updated_at", Instant.class);
+    private static final Field<Long> VERSION = field("version", Long.class);
+
+    private final DSLContext dsl;
+
+    JooqUserRepository(DSLContext dsl) {
+        this.dsl = dsl;
+    }
+
+    public Optional<UserAccount> findByEmailIgnoreCase(String email) {
+        return dsl.select(ID, NAME, EMAIL, PASSWORD, ROLE, CREATED_AT, UPDATED_AT, VERSION)
+                .from(USERS)
+                .where(lower(EMAIL).eq(email.toLowerCase()))
+                .fetchOptional(this::mapRow)
+                .map(this::toAccount);
+    }
+
+    public Optional<UserAccount> findById(Long id) {
+        return dsl.select(ID, NAME, EMAIL, PASSWORD, ROLE, CREATED_AT, UPDATED_AT, VERSION)
+                .from(USERS)
+                .where(ID.eq(id))
+                .fetchOptional(this::mapRow)
+                .map(this::toAccount);
+    }
+
+    public void save(UserAccount user) {
+        dsl.insertInto(USERS)
+                .set(NAME, user.name())
+                .set(EMAIL, user.email())
+                .set(PASSWORD, user.password())
+                .set(ROLE, user.role().name())
+                .set(CREATED_AT, user.createdAt())
+                .set(VERSION, 0L)
+                .execute();
+    }
+
+    public void updateUser(UserAccount user, String name) {
+        int updated = dsl.update(USERS)
+                .set(NAME, name)
+                .set(UPDATED_AT, Instant.now())
+                .set(VERSION, VERSION.add(1L))
+                .where(ID.eq(user.id()).and(VERSION.eq(user.version())))
+                .execute();
+        if (updated == 0) {
+            throw new IllegalStateException("User was changed by another request. Reload and try again.");
+        }
+    }
+
+    private UserEntity mapRow(Record record) {
+        var user = new UserEntity();
+        user.setId(record.get(ID));
+        user.setName(record.get(NAME));
+        user.setEmail(record.get(EMAIL));
+        user.setPassword(record.get(PASSWORD));
+        user.setRole(Role.valueOf(record.get(ROLE)));
+        user.setCreatedAt(record.get(CREATED_AT));
+        user.setUpdatedAt(record.get(UPDATED_AT));
+        user.setVersion(record.get(VERSION));
+        return user;
+    }
+
+    private UserAccount toAccount(UserEntity entity) {
+        return new UserAccount(
+                entity.getId(), entity.getName(), entity.getEmail(), entity.getPassword(), entity.getRole(),
+                entity.getCreatedAt(), entity.getUpdatedAt(), entity.getVersion());
+    }
+}

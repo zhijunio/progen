@@ -1,0 +1,94 @@
+package {{ .BasePackage }}.user.security;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+import {{ .BasePackage }}.ApplicationProperties;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.temporal.ChronoUnit;
+import java.util.Date;
+import javax.crypto.SecretKey;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Component;
+
+@Component
+public class TokenHelper {
+    private static final Logger LOG = LoggerFactory.getLogger(TokenHelper.class);
+    private final ApplicationProperties props;
+
+    public TokenHelper(ApplicationProperties props) {
+        this.props = props;
+    }
+
+    public Boolean validateToken(String token, UserDetails userDetails) {
+        Claims claims = this.parseToken(token);
+        String username = claims.getSubject();
+        Date expiration = claims.getExpiration();
+        return "access".equals(claims.get("token_use", String.class))
+                && username != null
+                && username.equals(userDetails.getUsername())
+                && userDetails.isEnabled()
+                && expiration.after(new Date());
+    }
+
+    public String getToken(HttpServletRequest request) {
+        String authHeader = request.getHeader("Authorization");
+        String prefix = "Bearer ";
+        if (authHeader != null && authHeader.startsWith(prefix)) {
+            return authHeader.substring(prefix.length());
+        }
+        return null;
+    }
+
+    public String getUsernameFromToken(String token) {
+        try {
+            Claims claims = this.parseToken(token);
+            return "access".equals(claims.get("token_use", String.class)) ? claims.getSubject() : null;
+        } catch (Exception e) {
+            LOG.warn("Rejected invalid access token");
+        }
+        return null;
+    }
+
+    public String getUsernameFromRefreshToken(String token) {
+        try {
+            Claims claims = this.parseToken(token);
+            return "refresh".equals(claims.get("token_use", String.class)) ? claims.getSubject() : null;
+        } catch (Exception e) {
+            LOG.warn("Rejected invalid refresh token");
+            return null;
+        }
+    }
+
+    public AuthToken generateToken(String username) {
+        SecretKey key = Keys.hmacShaKeyFor(props.jwt().secret().getBytes(UTF_8));
+        Date issuedAt = new Date();
+        Date accessTokenExpiresAt = Date.from(issuedAt.toInstant().plus(props.jwt().expiresIn()));
+        Date refreshTokenExpiresAt = Date.from(issuedAt.toInstant().plus(7, ChronoUnit.DAYS));
+        String accessToken = generateToken(username, issuedAt, accessTokenExpiresAt, "access");
+        String refreshToken = generateToken(username, issuedAt, refreshTokenExpiresAt, "refresh");
+        return new AuthToken(accessToken, refreshToken);
+    }
+
+    private String generateToken(String username, Date issuedAt, Date expiresAt, String tokenUse) {
+        SecretKey key = Keys.hmacShaKeyFor(props.jwt().secret().getBytes(UTF_8));
+        return Jwts.builder()
+                .issuer(props.jwt().issuer())
+                .subject(username)
+                .claim("token_use", tokenUse)
+                .issuedAt(issuedAt)
+                .expiration(expiresAt)
+                .signWith(key)
+                .compact();
+    }
+
+    private Claims parseToken(String token) {
+        String secretString = props.jwt().secret();
+        SecretKey key = Keys.hmacShaKeyFor(secretString.getBytes(UTF_8));
+        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+    }
+}

@@ -15,8 +15,8 @@ Both use the same generator (`internal/generators/springboot`), so they produce 
 - Persistence with Spring Data JPA, JdbcClient or jOOQ, on PostgreSQL, MySQL or MariaDB, with Flyway or Liquibase migrations.
 - A REST API, or a frontend: Thymeleaf or JTE (optionally with HTMX), or an Angular or React SPA, styled with TailwindCSS.
 - Spring Security: session-based login for server-rendered apps, JWT for REST APIs and SPAs.
-- Spring Modulith, springdoc-openapi (Swagger UI) and BootUI.
-- Optional integrations: Spring Cloud AWS, email (Mailpit), RabbitMQ, Redis caching, OpenTelemetry, Spring AI, Axelix and Kubernetes manifests.
+- Optional Spring Modulith for module verification and documentation; springdoc-openapi (Swagger UI) and BootUI.
+- Optional integrations and capabilities: Spring Cloud AWS, email (Mailpit), RabbitMQ, Redis caching, OpenTelemetry, bounded async processing, Spring AI, Axelix and Kubernetes manifests.
 - JUnit and Testcontainers tests, a Docker Compose setup for local development, GitHub Actions CI and Renovate.
 
 ## Goals

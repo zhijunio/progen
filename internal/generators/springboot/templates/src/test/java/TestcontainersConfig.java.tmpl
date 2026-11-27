@@ -5,8 +5,6 @@ import static org.testcontainers.utility.DockerImageName.parse;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 {{- if eq .DbType "PostgreSQL" }}
 import org.testcontainers.postgresql.PostgreSQLContainer;
 {{- end }}
@@ -15,103 +13,83 @@ import org.testcontainers.mysql.MySQLContainer;
 {{- end }}
 {{- if eq .DbType "MariaDB" }}
 import org.testcontainers.mariadb.MariaDBContainer;
-{{ end }}
+{{- end }}
 {{- if .SpringCloudAWSSupport }}
 import io.floci.testcontainers.FlociContainer;
 import org.testcontainers.containers.BindMode;
-{{ end }}
+{{- end }}
 {{- if .EmailSupport }}
 import ch.martinelli.oss.testcontainers.mailpit.MailpitContainer;
-{{ end }}
+{{- end }}
 {{- if .RabbitMQSupport }}
 import org.testcontainers.rabbitmq.RabbitMQContainer;
-{{ end }}
+{{- end }}
 {{- if .RedisCachingSupport }}
 import org.testcontainers.containers.GenericContainer;
-{{ end }}
+{{- end }}
 {{- if .OpenTelemetrySupport }}
 import org.testcontainers.grafana.LgtmStackContainer;
-{{ end }}
+{{- end }}
 
 @TestConfiguration(proxyBeanMethods = false)
-@Testcontainers
-public class TestcontainersConfig {
+class TestcontainersConfig {
 
-{{- if .SpringCloudAWSSupport }}
-    @Container
-    FlociContainer floci = new FlociContainer("{{ .FlociImage }}")
-               .withClasspathResourceMapping("/floci-init/ready.d/", "/etc/floci/init/ready.d/", BindMode.READ_ONLY);
-{{ end }}
-{{- if .EmailSupport }}
-    @Container
-    MailpitContainer mailpit = new MailpitContainer("{{ .MailpitImage }}");
-{{ end }}
-{{- if .RabbitMQSupport }}
-    @Container
-    static RabbitMQContainer rabbitmq = new RabbitMQContainer(parse("{{ .RabbitMQImage }}"));
-{{ end }}
-{{- if .RedisCachingSupport }}
-    @Container
-    static GenericContainer<?> redis = new GenericContainer<>(parse("{{ .RedisImage }}")).withExposedPorts(6379);
-{{ end }}
-{{- if .OpenTelemetrySupport }}
-   @Container
-   static LgtmStackContainer lgtm = new LgtmStackContainer(parse("{{ .GrafanaLgtmImage }}"));
-{{ end }}
 {{- if eq .DbType "PostgreSQL" }}
     @Bean
     @ServiceConnection
-    PostgreSQLContainer postgres() {
+    PostgreSQLContainer postgresContainer() {
         return new PostgreSQLContainer(parse("{{ .PostgresImage }}"));
     }
 {{- end }}
 {{- if eq .DbType "MySQL" }}
     @Bean
     @ServiceConnection
-    MySQLContainer mysql() {
+    MySQLContainer mysqlContainer() {
         return new MySQLContainer(parse("{{ .MysqlImage }}"));
     }
 {{- end }}
 {{- if eq .DbType "MariaDB" }}
     @Bean
     @ServiceConnection
-    MariaDBContainer mariadb() {
+    MariaDBContainer mariadbContainer() {
         return new MariaDBContainer(parse("{{ .MariadbImage }}"));
     }
 {{- end }}
 {{- if .SpringCloudAWSSupport }}
     @Bean
     @ServiceConnection
-    FlociContainer floci() {
-        return floci;
+    FlociContainer flociContainer() {
+        return new FlociContainer("{{ .FlociImage }}")
+                .withClasspathResourceMapping(
+                        "/floci-init/ready.d/", "/etc/floci/init/ready.d/", BindMode.READ_ONLY);
     }
-{{ end }}
+{{- end }}
 {{- if .EmailSupport }}
     @Bean
     @ServiceConnection
-    MailpitContainer mailpit() {
-        return mailpit;
+    MailpitContainer mailpitContainer() {
+        return new MailpitContainer("{{ .MailpitImage }}");
     }
-{{ end }}
+{{- end }}
 {{- if .RabbitMQSupport }}
     @Bean
     @ServiceConnection
-    RabbitMQContainer rabbitmq() {
-        return rabbitmq;
+    RabbitMQContainer rabbitmqContainer() {
+        return new RabbitMQContainer(parse("{{ .RabbitMQImage }}"));
     }
-{{ end }}
+{{- end }}
 {{- if .RedisCachingSupport }}
     @Bean
     @ServiceConnection(name = "redis")
-    GenericContainer<?> redis() {
-        return redis;
+    GenericContainer<?> redisContainer() {
+        return new GenericContainer<>(parse("{{ .RedisImage }}")).withExposedPorts(6379);
     }
-{{ end }}
+{{- end }}
 {{- if .OpenTelemetrySupport }}
-   @Bean
-   @ServiceConnection
-   LgtmStackContainer lgtm() {
-       return lgtm;
-   }
-{{ end }}
+    @Bean
+    @ServiceConnection
+    LgtmStackContainer lgtmContainer() {
+        return new LgtmStackContainer(parse("{{ .GrafanaLgtmImage }}"));
+    }
+{{- end }}
 }

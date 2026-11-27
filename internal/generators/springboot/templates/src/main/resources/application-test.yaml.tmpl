@@ -1,0 +1,42 @@
+{{- if .RestApiEnabled }}
+app:
+  jwt:
+    secret: ${JWT_SECRET:test-only-secret-key-must-not-be-reused-123456}
+  auth:
+    refresh-cookie-secure: false
+  cors:
+    allowed-origins: http://localhost:3000
+    allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+    allowed-headers: Authorization,Content-Type
+{{- end }}
+
+{{- if or (eq .DbType "PostgreSQL") (eq .DbType "MySQL") (eq .DbType "MariaDB") .EmailSupport }}
+spring:
+  {{- if or (eq .DbType "PostgreSQL") (eq .DbType "MySQL") (eq .DbType "MariaDB") }}
+  datasource:
+    {{- if eq .DbType "PostgreSQL" }}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    {{- else if eq .DbType "MySQL" }}
+    url: ${DB_URL:jdbc:mysql://localhost:3306/test}
+    username: ${DB_USERNAME:user}
+    password: ${DB_PASSWORD:secret}
+    {{- else }}
+    url: ${DB_URL:jdbc:mariadb://localhost:3306/test}
+    username: ${DB_USERNAME:user}
+    password: ${DB_PASSWORD:secret}
+    {{- end }}
+  {{- end }}
+  {{- if .EmailSupport }}
+  mail:
+    host: ${EMAIL_HOST:127.0.0.1}
+    port: ${EMAIL_PORT:1025}
+    properties:
+      mail:
+        smtp:
+          starttls:
+            enable: false
+            required: false
+  {{- end }}
+{{- end }}

@@ -16,18 +16,20 @@
 	<name>{{ .AppName }}</name>
 
 	<properties>
-{{- if .AxelixSupport }}
-        <axelix.version>{{ .AxelixVersion }}</axelix.version>
-{{- end }}
-	    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<java.version>{{ .JavaVersion }}</java.version>
-        <spring-modulith.version>{{ .SpringModulithVersion }}</spring-modulith.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 {{- if .SpringCloudAWSSupport }}
         <spring-cloud-aws.version>{{ .SpringCloudAWSVersion }}</spring-cloud-aws.version>
         <spring-boot-floci-tc.version>{{ .SpringBootFlociTcVersion }}</spring-boot-floci-tc.version>
 {{ end }}
+{{- if .AxelixSupport }}
+        <axelix.version>{{ .AxelixVersion }}</axelix.version>
+{{- end }}
 {{- if .EmailSupport }}
         <tc-mailpit.version>{{ .TcMailpitVersion }}</tc-mailpit.version>
+{{- end }}
+{{- if .MyBatisPlusSupport }}
+        <mybatis-plus.version>{{ .MybatisPlusVersion }}</mybatis-plus.version>
 {{- end }}
 {{- if or .ThymeleafSupport .JTESupport }}
         <font_awesome.version>{{ .FontAwesomeVersion }}</font_awesome.version>
@@ -47,31 +49,35 @@
 {{- if .SpringAISupport }}
         <spring-ai.version>{{ .SpringAIVersion }}</spring-ai.version>
 {{ end }}
+{{- if .SpringModulithSupport }}
+        <spring-modulith.version>{{ .SpringModulithVersion }}</spring-modulith.version>
+{{ end }}
 {{- if .RestApiEnabled }}
         <jjwt.version>{{ .JjwtVersion }}</jjwt.version>
         <springdoc-openapi.version>{{ .SpringdocOpenapiVersion }}</springdoc-openapi.version>
+        <therapi-runtime-javadoc.version>{{ .TherapiRuntimeJavadocVersion }}</therapi-runtime-javadoc.version>
 {{ end }}
 {{- if .OpenTelemetrySupport }}
         <datasource-micrometer-spring-boot.version>{{ .DatasourceMicrometerSpringBootVersion }}</datasource-micrometer-spring-boot.version>
 {{ end }}
+        <bootui.version>{{ .BootUIVersion }}</bootui.version>
+        <taikai.version>{{ .TaikaiVersion }}</taikai.version>
+
 {{- if eq .PersistenceType "jOOQ" }}
         <testcontainers-jooq-codegen-maven-plugin.version>{{ .TestcontainersJooqCodegenPluginVersion }}</testcontainers-jooq-codegen-maven-plugin.version>
 {{ end }}
-        <bootui.version>{{ .BootUIVersion }}</bootui.version>
         <jacoco-maven-plugin.version>{{ .JacocoMavenPluginVersion }}</jacoco-maven-plugin.version>
         <jacoco.minimum.coverage>40%</jacoco.minimum.coverage>
         <palantir-java-format.version>{{ .PalantirJavaFormatVersion }}</palantir-java-format.version>
         <spotless.version>{{ .SpotlessMavenPluginVersion }}</spotless.version>
-        <archunit.version>{{ .ArchunitVersion }}</archunit.version>
-        <taikai.version>{{ .TaikaiVersion }}</taikai.version>
-        {{- if .SPASupport }}
+{{- if .SPASupport }}
         <frontend-maven-plugin.version>{{ .FrontendMavenPluginVersion }}</frontend-maven-plugin.version>
         <frontend-maven-plugin.nodeVersion>v{{ .NodeVersion }}</frontend-maven-plugin.nodeVersion>
         <frontend-maven-plugin.npmVersion>{{ .NpmVersion }}</frontend-maven-plugin.npmVersion>
         <frontend-directory>frontend</frontend-directory>
         <frontend-directory-path>./${frontend-directory}</frontend-directory-path>
         <maven-antrun-plugin.version>{{ .MavenAntrunPluginVersion }}</maven-antrun-plugin.version>
-        {{ end }}
+ {{ end }}
         <dockerImageName>your_dockerhub_username/{{ .ArtifactID }}</dockerImageName>
 	</properties>
 
@@ -166,6 +172,16 @@
             <artifactId>spring-boot-starter-jooq</artifactId>
         </dependency>
         {{- end }}
+        {{- if .MyBatisPlusSupport }}
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-jsqlparser</artifactId>
+        </dependency>
+        {{- end }}
         {{- if eq .DbType "PostgreSQL" }}
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -213,28 +229,15 @@
         {{- end }}
         {{- if .RestApiEnabled }}
         <dependency>
+            <groupId>com.github.therapi</groupId>
+            <artifactId>therapi-runtime-javadoc</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc-openapi.version}</version>
         </dependency>
         {{- end }}
-        <dependency>
-            <groupId>org.springframework.modulith</groupId>
-            <artifactId>spring-modulith-starter-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.modulith</groupId>
-            <artifactId>spring-modulith-starter-jdbc</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.modulith</groupId>
-            <artifactId>spring-modulith-actuator</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.modulith</groupId>
-            <artifactId>spring-modulith-docs</artifactId>
-        </dependency>
         {{- if .SpringCloudAWSSupport }}
         <dependency>
             <groupId>io.awspring.cloud</groupId>
@@ -334,6 +337,16 @@
             <version>${axelix.version}</version>
         </dependency>
         {{- end }}
+        {{- if .AsyncSupport }}
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-aop</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>context-propagation</artifactId>
+        </dependency>
+        {{- end }}
 
         <!-- Dev dependencies -->
         <dependency>
@@ -372,6 +385,26 @@
               <scope>test</scope>
         </dependency>
         {{ end }}
+        {{- if .SpringModulithSupport }}
+        <dependency>
+            <groupId>org.springframework.modulith</groupId>
+            <artifactId>spring-modulith-starter-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.modulith</groupId>
+            <artifactId>spring-modulith-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.modulith</groupId>
+            <artifactId>spring-modulith-actuator</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.modulith</groupId>
+            <artifactId>spring-modulith-docs</artifactId>
+            <scope>test</scope>
+        </dependency>
+        {{- end }}
         <dependency>
               <groupId>org.springframework.boot</groupId>
               <artifactId>spring-boot-starter-actuator-test</artifactId>
@@ -417,20 +450,17 @@
         </dependency>
         {{ end }}
         <dependency>
-            <groupId>org.springframework.modulith</groupId>
-            <artifactId>spring-modulith-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-testcontainers</artifactId>
             <scope>test</scope>
         </dependency>
+        {{- if .RedisCachingSupport }}
         <dependency>
             <groupId>org.testcontainers</groupId>
-            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <artifactId>testcontainers</artifactId>
             <scope>test</scope>
         </dependency>
+        {{- end }}
         {{- if eq .DbType "PostgreSQL" }}
         <dependency>
             <groupId>org.testcontainers</groupId>
@@ -493,21 +523,46 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>com.tngtech.archunit</groupId>
-            <artifactId>archunit-junit5</artifactId>
-            <version>${archunit.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
             <groupId>com.enofex</groupId>
             <artifactId>taikai</artifactId>
             <version>${taikai.version}</version>
             <scope>test</scope>
         </dependency>
+        {{- if .SpringModulithSupport }}
+        <dependency>
+            <groupId>org.springframework.modulith</groupId>
+            <artifactId>spring-modulith-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        {{- end }}
     </dependencies>
 
     <dependencyManagement>
         <dependencies>
+        {{- if .RestApiEnabled }}
+            <dependency>
+                <groupId>com.github.therapi</groupId>
+                <artifactId>therapi-runtime-javadoc</artifactId>
+                <version>${therapi-runtime-javadoc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.github.therapi</groupId>
+                <artifactId>therapi-runtime-javadoc-scribe</artifactId>
+                <version>${therapi-runtime-javadoc.version}</version>
+            </dependency>
+        {{- end }}
+        {{- if .MyBatisPlusSupport }}
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-jsqlparser</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+        {{- end }}
         {{- if .SpringCloudAWSSupport }}
             <dependency>
                 <groupId>io.awspring.cloud</groupId>
@@ -526,6 +581,7 @@
                 <scope>import</scope>
             </dependency>
         {{- end }}
+        {{- if .SpringModulithSupport }}
             <dependency>
                 <groupId>org.springframework.modulith</groupId>
                 <artifactId>spring-modulith-bom</artifactId>
@@ -533,11 +589,31 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+        {{- end }}
         </dependencies>
     </dependencyManagement>
 
     <build>
         <plugins>
+        {{- if .RestApiEnabled }}
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>com.github.therapi</groupId>
+                            <artifactId>therapi-runtime-javadoc-scribe</artifactId>
+                            <version>${therapi-runtime-javadoc.version}</version>
+                        </path>
+                        <path>
+                            <groupId>org.springframework.boot</groupId>
+                            <artifactId>spring-boot-configuration-processor</artifactId>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+        {{- end }}
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-maven-plugin</artifactId>

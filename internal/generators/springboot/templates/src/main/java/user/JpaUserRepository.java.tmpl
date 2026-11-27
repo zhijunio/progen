@@ -1,0 +1,55 @@
+package {{ .BasePackage }}.user.persistence;
+
+import {{ .BasePackage }}.user.application.UserRepository;
+import {{ .BasePackage }}.user.domain.UserAccount;
+import java.util.Optional;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JpaUserRepository implements UserRepository {
+    private final UserEntityRepository repository;
+
+    JpaUserRepository(UserEntityRepository repository) {
+        this.repository = repository;
+    }
+
+    @Override
+    public Optional<UserAccount> findByEmailIgnoreCase(String email) {
+        return repository.findByEmailIgnoreCase(email).map(this::toAccount);
+    }
+
+    @Override
+    public Optional<UserAccount> findById(Long id) {
+        return repository.findById(id).map(this::toAccount);
+    }
+
+    @Override
+    public void save(UserAccount user) {
+        var entity = new UserEntity();
+        entity.setName(user.name());
+        entity.setEmail(user.email());
+        entity.setPassword(user.password());
+        entity.setRole(user.role());
+        entity.setCreatedAt(user.createdAt());
+        repository.save(entity);
+    }
+
+    @Override
+    public void updateUser(UserAccount user, String name) {
+        if (repository.updateUser(user.id(), user.version(), name) == 0) {
+            throw new IllegalStateException("User was changed by another request. Reload and try again.");
+        }
+    }
+
+    private UserAccount toAccount(UserEntity entity) {
+        return new UserAccount(
+                entity.getId(),
+                entity.getName(),
+                entity.getEmail(),
+                entity.getPassword(),
+                entity.getRole(),
+                entity.getCreatedAt(),
+                entity.getUpdatedAt(),
+                entity.getVersion());
+    }
+}

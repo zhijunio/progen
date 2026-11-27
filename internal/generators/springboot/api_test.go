@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -33,6 +35,99 @@ func TestGenerateWritesIntoOutputDirWithoutChangingWorkingDir(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, warnings)
 	require.Equal(t, pc.Frontend, loaded.Frontend)
+}
+
+func TestTestProfileProvidesMailpitDefaultsWhenEmailSupportIsEnabled(t *testing.T) {
+	pc := DefaultProjectConfig()
+	pc.EmailSupport = true
+
+	result, err := Generate(context.Background(), pc, GenerateOptions{OutputDir: t.TempDir(), SkipCodeFormat: true})
+	require.NoError(t, err)
+
+	testConfig, err := os.ReadFile(filepath.Join(result.ProjectDir, "src/main/resources/application-test.yaml"))
+	require.NoError(t, err)
+	require.Contains(t, string(testConfig), "mail:\n    host: ${EMAIL_HOST:127.0.0.1}\n    port: ${EMAIL_PORT:1025}")
+	require.Contains(t, string(testConfig), "starttls:\n            enable: false\n            required: false")
+}
+
+func TestGenerateMyBatisPlusPersistenceAcrossBuildDatabaseAndMigrationChoices(t *testing.T) {
+	for _, buildTool := range []BuildTool{Maven, Gradle} {
+		for _, dbType := range []DatabaseType{PostgreSQL, MySQL, MariaDB} {
+			for _, migration := range []DbMigrationTool{Flyway, Liquibase} {
+				name := fmt.Sprintf("%s-%s-%s", strings.ToLower(buildTool.String()), strings.ToLower(dbType.String()), strings.ToLower(migration.String()))
+				t.Run(name, func(t *testing.T) {
+					pc := DefaultProjectConfig()
+					pc.AppName = "mybatis-demo"
+					pc.ArtifactID = pc.AppName
+					pc.BuildTool = buildTool
+					pc.PersistenceType = MyBatisPlus
+					pc.DbType = dbType
+					pc.DbMigrationTool = migration
+					result, err := Generate(context.Background(), pc, GenerateOptions{OutputDir: t.TempDir(), SkipCodeFormat: true})
+					require.NoError(t, err)
+
+					buildFile := "pom.xml"
+					if buildTool == Gradle {
+						buildFile = "build.gradle"
+					}
+					build, err := os.ReadFile(filepath.Join(result.ProjectDir, buildFile))
+					require.NoError(t, err)
+					require.Contains(t, string(build), "mybatis-plus-spring-boot4-starter")
+					require.Contains(t, string(build), "mybatis-plus-jsqlparser")
+					require.NotContains(t, string(build), "spring-boot-starter-data-jpa")
+					require.NotContains(t, string(build), "spring-boot-starter-jdbc\"")
+					require.NotContains(t, string(build), "spring-boot-starter-jooq\"")
+
+					readGenerated := func(path string) string {
+						data, readErr := os.ReadFile(filepath.Join(result.ProjectDir, path))
+						require.NoError(t, readErr)
+						return string(data)
+					}
+					userService := readGenerated("src/main/java/com/mycompany/myapp/user/application/UserService.java")
+					require.Contains(t, userService, "UserRepository")
+					require.NotContains(t, userService, "UserMapper")
+					repository := readGenerated("src/main/java/com/mycompany/myapp/user/persistence/MyBatisPlusUserRepository.java")
+					require.Contains(t, repository, "userMapper.updateById(entity)")
+					entity := readGenerated("src/main/java/com/mycompany/myapp/user/persistence/UserEntity.java")
+					require.Contains(t, entity, "@Version")
+					config := readGenerated("src/main/java/com/mycompany/myapp/config/MyBatisPlusConfig.java")
+					require.Contains(t, config, "new OptimisticLockerInnerInterceptor()")
+					require.Contains(t, config, map[DatabaseType]string{
+						PostgreSQL: "DbType.POSTGRE_SQL",
+						MySQL:      "DbType.MYSQL",
+						MariaDB:    "DbType.MARIADB",
+					}[dbType])
+					pagedResult := readGenerated("src/main/java/com/mycompany/myapp/shared/PagedResult.java")
+					require.Contains(t, pagedResult, "com.baomidou.mybatisplus.extension.plugins.pagination.Page")
+				})
+			}
+		}
+	}
+}
+
+func TestGenerateMyBatisPlusAcrossFrontends(t *testing.T) {
+	for _, frontend := range []Frontend{FrontendNone, FrontendThymeleaf, FrontendJTE, FrontendAngular, FrontendReact} {
+		t.Run(frontend.String(), func(t *testing.T) {
+			pc := DefaultProjectConfig()
+			pc.AppName = "mybatis-demo"
+			pc.ArtifactID = pc.AppName
+			pc.PersistenceType = MyBatisPlus
+			pc.Frontend = frontend
+			pc.HTMXSupport = frontend == FrontendThymeleaf || frontend == FrontendJTE
+			result, err := Generate(context.Background(), pc, GenerateOptions{OutputDir: t.TempDir(), SkipCodeFormat: true})
+			require.NoError(t, err)
+			service, err := os.ReadFile(filepath.Join(result.ProjectDir, "src/main/java/com/mycompany/myapp/user/application/UserService.java"))
+			require.NoError(t, err)
+			require.Contains(t, string(service), "UserRepository")
+			if frontend == FrontendThymeleaf || frontend == FrontendJTE {
+				require.FileExists(t, filepath.Join(result.ProjectDir, "src/main/java/com/mycompany/myapp/config/GlobalExceptionHandler.java"))
+			} else {
+				handler, readErr := os.ReadFile(filepath.Join(result.ProjectDir, "src/main/java/com/mycompany/myapp/config/GlobalExceptionHandler.java"))
+				require.NoError(t, readErr)
+				require.NotContains(t, string(handler), "HttpStatus.CONFLICT")
+			}
+		})
+	}
 }
 
 func TestGenerateWarnsWhenCodeFormattingFails(t *testing.T) {
@@ -138,12 +233,47 @@ func TestFeaturesRoundTrip(t *testing.T) {
 	require.Contains(t, AvailableFeatures(FrontendJTE), FeatureHTMXSupport)
 
 	pc := ProjectConfig{Frontend: FrontendThymeleaf}
-	pc.SetFeatures([]string{FeatureHTMXSupport, FeatureEmailSupport})
-	require.Equal(t, []string{FeatureEmailSupport, FeatureHTMXSupport}, pc.EnabledFeatures())
+	pc.SetFeatures([]string{FeatureHTMXSupport, FeatureEmailSupport, FeatureAsyncSupport, FeatureSpringModulithSupport})
+	require.Equal(t, []string{FeatureEmailSupport, FeatureAsyncSupport, FeatureSpringModulithSupport, FeatureHTMXSupport}, pc.EnabledFeatures())
+	require.True(t, pc.AsyncSupport)
+	require.True(t, pc.SpringModulithSupport)
 
 	pc.Frontend = FrontendNone
 	pc.SetFeatures([]string{FeatureHTMXSupport})
 	require.False(t, pc.HTMXSupport)
+}
+
+func TestSpringModulithGenerationIsOptional(t *testing.T) {
+	for _, buildTool := range []BuildTool{Maven, Gradle} {
+		t.Run(buildTool.String(), func(t *testing.T) {
+			pc := DefaultProjectConfig()
+			pc.BuildTool = buildTool
+			pc.AppName = "modulith-demo"
+			pc.ArtifactID = pc.AppName
+
+			withoutModulith, err := Generate(context.Background(), pc, GenerateOptions{OutputDir: t.TempDir(), SkipCodeFormat: true})
+			require.NoError(t, err)
+			buildFile := "pom.xml"
+			if buildTool == Gradle {
+				buildFile = "build.gradle"
+			}
+			build, err := os.ReadFile(filepath.Join(withoutModulith.ProjectDir, buildFile))
+			require.NoError(t, err)
+			require.NotContains(t, string(build), "spring-modulith")
+			require.NoFileExists(t, filepath.Join(withoutModulith.ProjectDir, "src/test/java/com/mycompany/myapp/ModularityTests.java"))
+
+			pc.SpringModulithSupport = true
+			withModulith, err := Generate(context.Background(), pc, GenerateOptions{OutputDir: t.TempDir(), SkipCodeFormat: true})
+			require.NoError(t, err)
+			build, err = os.ReadFile(filepath.Join(withModulith.ProjectDir, buildFile))
+			require.NoError(t, err)
+			require.Contains(t, string(build), "spring-modulith-starter-core")
+			require.Contains(t, string(build), "spring-modulith-starter-jdbc")
+			require.Contains(t, string(build), "spring-modulith-starter-test")
+			require.FileExists(t, filepath.Join(withModulith.ProjectDir, "src/main/java/com/mycompany/myapp/shared/package-info.java"))
+			require.FileExists(t, filepath.Join(withModulith.ProjectDir, "src/test/java/com/mycompany/myapp/ModularityTests.java"))
+		})
+	}
 }
 
 func TestChoicesAreValidAndDefaultFirst(t *testing.T) {

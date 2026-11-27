@@ -1,0 +1,14 @@
+package {{ .BasePackage }}.user.application;
+
+import {{ .BasePackage }}.user.domain.UserAccount;
+import java.util.Optional;
+
+public interface UserRepository {
+    Optional<UserAccount> findByEmailIgnoreCase(String email);
+
+    Optional<UserAccount> findById(Long id);
+
+    void save(UserAccount user);
+
+    void updateUser(UserAccount user, String name);
+}

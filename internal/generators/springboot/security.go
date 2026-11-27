@@ -27,50 +27,59 @@ func (s SecurityConfig) createSrcMainJava(pc ProjectConfig) error {
 	basePackagePath := strings.ReplaceAll(pc.BasePackage, ".", "/")
 
 	templateMap := map[string]string{
-		"users/Role.java.tmpl":                       "users/Role.java",
-		"users/UserDto.java.tmpl":                    "users/UserDto.java",
-		"users/UserService.java.tmpl":                "users/UserService.java",
-		"users/SecurityUser.java.tmpl":               "users/SecurityUser.java",
+		"user/Role.java.tmpl":                       "user/domain/Role.java",
+		"user/UserDto.java.tmpl":                    "user/api/UserDto.java",
+		"user/UserService.java.tmpl":                "user/application/UserService.java",
+		"user/SecurityUser.java.tmpl":               "user/security/SecurityUser.java",
+		"user/SecurityUserDetailsService.java.tmpl": "user/security/SecurityUserDetailsService.java",
+		"user/CreateUserCmd.java.tmpl":              "user/application/CreateUserCmd.java",
+		"user/UpdateUserCmd.java.tmpl":              "user/application/UpdateUserCmd.java",
+		"user/UserNotFoundException.java.tmpl":      "user/application/UserNotFoundException.java",
+		"user/UserAccount.java.tmpl":                "user/domain/UserAccount.java",
+		"user/UserProfile.java.tmpl":                "user/application/UserProfile.java",
+		"user/UserRepository.java.tmpl":             "user/application/UserRepository.java",
+		"user/AuthUtils.java.tmpl":                  "user/security/AuthUtils.java",
 		"config/SecurityConfig.java.tmpl":            "config/SecurityConfig.java",
-		"users/SecurityUserDetailsService.java.tmpl": "users/SecurityUserDetailsService.java",
-		"users/CreateUserCmd.java.tmpl":              "users/CreateUserCmd.java",
-		"users/UpdateUserCmd.java.tmpl":              "users/UpdateUserCmd.java",
-		"users/AuthUtils.java.tmpl":                  "users/AuthUtils.java",
-		"users/UserNotFoundException.java.tmpl":      "users/UserNotFoundException.java",
 	}
-
 	if pc.PersistenceType == SpringDataJPA {
-		templateMap["users/JpaUserEntity.java.tmpl"] = "users/UserEntity.java"
-		templateMap["users/JpaUserRepository.java.tmpl"] = "users/UserRepository.java"
+		templateMap["user/JpaUserEntity.java.tmpl"] = "user/persistence/UserEntity.java"
+		templateMap["user/JpaUserEntityRepository.java.tmpl"] = "user/persistence/UserEntityRepository.java"
+		templateMap["user/JpaUserRepository.java.tmpl"] = "user/persistence/JpaUserRepository.java"
 	}
 	if pc.PersistenceType == SpringJdbcClient {
-		templateMap["users/JdbcClientUserEntity.java.tmpl"] = "users/UserEntity.java"
-		templateMap["users/JdbcClientUserRepository.java.tmpl"] = "users/UserRepository.java"
+		templateMap["user/JdbcClientUserEntity.java.tmpl"] = "user/persistence/UserEntity.java"
+		templateMap["user/JdbcClientUserRepository.java.tmpl"] = "user/persistence/JdbcClientUserRepository.java"
 	}
 	if pc.PersistenceType == SpringJOOQ {
-		templateMap["users/JooqUserEntity.java.tmpl"] = "users/UserEntity.java"
+		templateMap["user/JooqUserEntity.java.tmpl"] = "user/persistence/UserEntity.java"
 		if pc.BuildTool == Maven {
-			templateMap["users/JooqUserRepository.java.tmpl"] = "users/UserRepository.java"
+			templateMap["user/JooqUserRepository.java.tmpl"] = "user/persistence/JooqUserRepository.java"
 		}
 		if pc.BuildTool == Gradle {
-			templateMap["users/GradleJooqUserRepository.java.tmpl"] = "users/UserRepository.java"
+			templateMap["user/GradleJooqUserRepository.java.tmpl"] = "user/persistence/JooqUserRepository.java"
 		}
+	}
+	if pc.MyBatisPlusSupport() {
+		templateMap["user/MyBatisPlusUserEntity.java.tmpl"] = "user/persistence/UserEntity.java"
+		templateMap["user/MyBatisPlusUserMapper.java.tmpl"] = "user/persistence/UserMapper.java"
+		templateMap["user/MyBatisPlusUserRepository.java.tmpl"] = "user/persistence/MyBatisPlusUserRepository.java"
+		templateMap["config/MyBatisPlusConfig.java.tmpl"] = "config/MyBatisPlusConfig.java"
 	}
 
 	if pc.ServerRenderedViews() {
 		templateMap["config/WebSecurityConfig.java.tmpl"] = "config/WebSecurityConfig.java"
 		templateMap["config/WebAppExceptionHandler.java.tmpl"] = "config/GlobalExceptionHandler.java"
-		templateMap["users/UserController.java.tmpl"] = "users/UserController.java"
+		templateMap["user/UserController.java.tmpl"] = "user/api/UserController.java"
 	}
 
 	if pc.RestApiEnabled() {
-		templateMap["config/JwtWebSecurityConfig.java.tmpl"] = "config/WebSecurityConfig.java"
-		templateMap["users/AuthToken.java.tmpl"] = "users/AuthToken.java"
-		templateMap["users/TokenHelper.java.tmpl"] = "users/TokenHelper.java"
-		templateMap["users/JwtFilter.java.tmpl"] = "users/JwtFilter.java"
+		templateMap["config/JwtWebSecurityConfig.java.tmpl"] = "config/RestApiSecurityConfig.java"
+		templateMap["user/AuthToken.java.tmpl"] = "user/security/AuthToken.java"
+		templateMap["user/TokenHelper.java.tmpl"] = "user/security/TokenHelper.java"
+		templateMap["user/JwtFilter.java.tmpl"] = "user/security/JwtFilter.java"
 		templateMap["config/RestApiExceptionHandler.java.tmpl"] = "config/GlobalExceptionHandler.java"
-		templateMap["users/AuthController.java.tmpl"] = "users/AuthController.java"
-		templateMap["users/UserRestController.java.tmpl"] = "users/UserRestController.java"
+		templateMap["user/AuthController.java.tmpl"] = "user/api/AuthController.java"
+		templateMap["user/UserRestController.java.tmpl"] = "user/api/UserController.java"
 	}
 
 	for tmpl, filePath := range templateMap {
@@ -88,12 +97,19 @@ func (s SecurityConfig) createSrcTestJava(pc ProjectConfig) error {
 	templateMap := map[string]string{}
 
 	if pc.ServerRenderedViews() {
-		templateMap["users/UserControllerTests.java.tmpl"] = "users/UserControllerTests.java"
+		templateMap["user/UserControllerTests.java.tmpl"] = "user/api/UserControllerTests.java"
 	}
 
 	if pc.RestApiEnabled() {
-		templateMap["users/AuthControllerTests.java.tmpl"] = "users/AuthControllerTests.java"
-		templateMap["users/UserRestControllerTests.java.tmpl"] = "users/UserRestControllerTests.java"
+		templateMap["user/AuthControllerTests.java.tmpl"] = "user/api/AuthControllerTests.java"
+		templateMap["user/UserRestControllerTests.java.tmpl"] = "user/api/UserRestControllerTests.java"
+	}
+	if pc.MyBatisPlusSupport() {
+		templateMap["user/MyBatisPlusUserRepositoryTests.java.tmpl"] = "user/persistence/MyBatisPlusUserRepositoryTests.java"
+		templateMap["user/MyBatisPlusPagedResultTests.java.tmpl"] = "shared/MyBatisPlusPagedResultTests.java"
+		if pc.RestApiEnabled() {
+			templateMap["user/MyBatisPlusRestConflictTests.java.tmpl"] = "user/api/MyBatisPlusRestConflictTests.java"
+		}
 	}
 
 	for tmpl, filePath := range templateMap {

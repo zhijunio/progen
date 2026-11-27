@@ -3,6 +3,11 @@ kind: ConfigMap
 metadata:
   name: {{ .ArtifactID }}-configmap
 data:
+{{- if .RestApiEnabled }}
+  cors_allowed_origins: "https://example.com"
+  cors_allowed_methods: "GET,POST,PUT,PATCH,DELETE,OPTIONS"
+  cors_allowed_headers: "Authorization,Content-Type"
+{{- end }}
 {{- if eq .DbType "PostgreSQL" }}
   db_jdbc_url: "jdbc:postgresql://{{ .ArtifactID }}-postgres-svc:5432/postgres"
 {{- end }}
@@ -45,13 +50,21 @@ metadata:
   name: {{ .ArtifactID }}-secrets
 type: Opaque
 stringData:
+{{- if .RestApiEnabled }}
+  jwt_secret: "REPLACE_WITH_A_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS"
+{{- end }}
 {{- if eq .DbType "PostgreSQL" }}
-  db_username: "postgres"
-  db_password: "postgres"
+  db_username: "REPLACE_WITH_DATABASE_USERNAME"
+  db_password: "REPLACE_WITH_STRONG_DATABASE_PASSWORD"
 {{- end }}
 {{- if or (eq .DbType "MySQL") (eq .DbType "MariaDB") }}
-  db_username: "user"
-  db_password: "secret"
+  db_username: "REPLACE_WITH_DATABASE_USERNAME"
+  db_password: "REPLACE_WITH_STRONG_DATABASE_PASSWORD"
+  db_root_password: "REPLACE_WITH_STRONG_DATABASE_ROOT_PASSWORD"
+{{- end }}
+{{- if .RabbitMQSupport }}
+  rabbitmq_username: "REPLACE_WITH_RABBITMQ_USERNAME"
+  rabbitmq_password: "REPLACE_WITH_STRONG_RABBITMQ_PASSWORD"
 {{- end }}
 {{- if .OpenAISupport }}
   openai_api_key: "your-openai-api-key"

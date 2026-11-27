@@ -26,6 +26,18 @@ public record PagedResult<T>(
     }
     {{- end }}
 
+    {{- if .MyBatisPlusSupport }}
+    public static <T> PagedResult<T> from(com.baomidou.mybatisplus.extension.plugins.pagination.Page<T> page) {
+        return new PagedResult<>(
+                page.getRecords(),
+                Math.toIntExact(page.getCurrent()),
+                Math.toIntExact(page.getPages()),
+                page.getTotal(),
+                page.hasNext(),
+                page.hasPrevious());
+    }
+    {{- end }}
+
     public <R> PagedResult<R> map(Function<T, R> converter) {
         return new PagedResult<>(
                 this.data.stream().map(converter).toList(),

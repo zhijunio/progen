@@ -1,0 +1,226 @@
+spring:
+  application:
+    name: "{{ .ArtifactID }}"
+  threads:
+    virtual:
+      enabled: true
+  jackson:
+    datatype:
+      datetime:
+        write-dates-as-timestamps: true
+  messages:
+    fallback-to-system-locale: false
+  {{- if .RestApiEnabled }}
+  mvc:
+    problemdetails:
+      enabled: true
+  {{- end }}
+  {{- if eq .DbType "PostgreSQL" }}
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      auto-commit: false
+  {{- else if eq .DbType "MySQL" }}
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      auto-commit: false
+  {{- else if eq .DbType "MariaDB" }}
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      auto-commit: false
+  {{- end }}
+  {{- if eq .PersistenceType "Spring Data JPA" }}
+  jpa:
+    show-sql: false
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+        id:
+          new_generator_mappings: true
+          optimizer:
+            pooled:
+              preferred: pooled-lo
+        generate_statistics: false
+        jdbc:
+          batch_size: 25
+          lob:
+            non_contextual_creation: true
+        order_inserts: true
+        order_updates: true
+        query:
+          fail_on_pagination_over_collection_fetch: true
+          in_clause_parameter_padding: true
+        connection:
+          provider_disables_autocommit: true
+  {{- end }}
+  {{- if or (eq .PersistenceType "Spring Data JPA") .RedisCachingSupport }}
+  data:
+    {{- if eq .PersistenceType "Spring Data JPA" }}
+    jpa:
+      repositories:
+        bootstrap-mode: deferred
+    {{- end }}
+    {{- if .RedisCachingSupport }}
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+    {{- end }}
+  {{- end }}
+  {{- if eq .DbMigrationTool "Flyway" }}
+  flyway:
+    locations: classpath:/db/migration
+  {{- end }}
+  {{- if eq .DbMigrationTool "Liquibase" }}
+  liquibase:
+    change-log: classpath:/db/migration/liquibase/liquibase-changelog.xml
+  {{- end }}
+  {{- if .EmailSupport }}
+  mail:
+    host: ${EMAIL_HOST}
+    port: ${EMAIL_PORT:25}
+    protocol: smtp
+    username: ${EMAIL_USERNAME:}
+    password: ${EMAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:false}
+          starttls:
+            enable: ${SMTP_TLS_ENABLE:true}
+            required: ${SMTP_TLS_REQUIRED:true}
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+  {{- end }}
+  {{- if .RabbitMQSupport }}
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME}
+    password: ${SPRING_RABBITMQ_PASSWORD}
+  {{- end }}
+  {{- if .RedisCachingSupport }}
+  cache:
+    type: redis
+  {{- end }}
+  {{- if .SpringAISupport }}
+  ai:
+    model:
+      chat: ${SPRING_AI_MODEL_CHAT:{{ .DefaultAIChatModel }}}
+    {{- if .OllamaSupport }}
+    ollama:
+      base-url: ${SPRING_AI_OLLAMA_BASE_URL}
+      chat:
+        model: ${OLLAMA_CHAT_MODEL:llama3.2}
+    {{- end }}
+    {{- if .OpenAISupport }}
+    openai:
+      api-key: ${OPENAI_API_KEY}
+    {{- end }}
+    {{- if .AnthropicSupport }}
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY}
+    {{- end }}
+  {{- end }}
+
+server:
+  compression:
+    enabled: true
+  http2:
+    enabled: true
+
+{{- if .RestApiEnabled }}
+app:
+  cors:
+    path-pattern: /api/**
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+    allowed-methods: ${CORS_ALLOWED_METHODS}
+    allowed-headers: ${CORS_ALLOWED_HEADERS}
+  openapi:
+    title: "{{ .ArtifactID }} API"
+    description: "{{ .ArtifactID }} API"
+    version: v1.0.0
+    contact:
+      name: CompanyName
+      email: support@company.com
+  jwt:
+    issuer: "{{ .AppName }}"
+    expires-in: 7d
+    secret: ${JWT_SECRET}
+  auth:
+    refresh-cookie-secure: true
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+  paths-to-match: /api/**
+{{- end }}
+
+logging:
+  level:
+    root: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  {{- if .OpenTelemetrySupport }}
+  tracing:
+    export:
+      enabled: ${TRACING_ENABLED:false}
+    sampling:
+      probability: 1.0
+  otlp:
+    metrics:
+      export:
+        url: ${METRICS_EXPORT_URL:http://localhost:4318/v1/metrics}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${TRACES_EXPORT_URL:http://localhost:4318/v1/traces}
+    logging:
+      export:
+        otlp:
+          endpoint: ${LOGS_EXPORT_URL:http://localhost:4318/v1/logs}
+  {{- end }}
+
+{{- if .OpenTelemetrySupport }}
+jdbc:
+  datasource-proxy:
+    query:
+      enable-logging: true
+      logger-name: "{{ .ArtifactID }}.query-logger"
+      log-level: DEBUG
+    multiline: false
+{{- end }}
+
+{{- if .JTESupport }}
+gg:
+  jte:
+    use-precompiled-templates: true
+{{- end }}
+
+bootui:
+  enabled: ${BOOTUI_ENABLED:off}
+  mcp:
+    enabled: ${BOOTUI_MCP_ENABLED:off}

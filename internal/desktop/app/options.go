@@ -38,6 +38,7 @@ var persistenceOptions = []option[config.PersistenceFramework]{
 	{config.PersistenceSpringDataJPA, "Spring Data JPA", "Repository-based persistence with JPA"},
 	{config.PersistenceSpringJdbcClient, "Spring JdbcClient", "Fluent JDBC-based database access"},
 	{config.PersistenceJOOQ, "jOOQ", "Type-safe SQL query building with jOOQ"},
+	{config.PersistenceMyBatisPlus, "MyBatis-Plus", "Mapper-based persistence with MyBatis-Plus"},
 }
 
 var migrationOptions = []option[config.MigrationTool]{
@@ -51,6 +52,8 @@ var featureOptions = []option[config.Feature]{
 	{config.FeatureRabbitMQ, "RabbitMQ", "Add messaging support with Spring AMQP"},
 	{config.FeatureRedisCaching, "Redis Caching", "Add caching support backed by Redis"},
 	{config.FeatureOpenTelemetry, "OpenTelemetry", "Add distributed tracing and observability"},
+	{config.FeatureAsync, "Async Processing", "Add bounded in-process asynchronous task execution"},
+	{config.FeatureSpringModulith, "Spring Modulith", "Verify application module boundaries and generate module documentation"},
 	{config.FeatureKubernetes, "Kubernetes Manifests", "Generate deployment manifests for Kubernetes"},
 	{config.FeatureAxelix, "Axelix", "Monitor and manage the service with Axelix"},
 }
@@ -68,9 +71,9 @@ var labels = map[string]string{
 	"none": "None (REST API)", "thymeleaf": "Thymeleaf", "jte": "JTE", "angular": "Angular", "react": "React",
 	"postgresql": "PostgreSQL", "mysql": "MySQL", "mariadb": "MariaDB",
 	"flyway": "Flyway", "liquibase": "Liquibase",
-	"spring-data-jpa": "Spring Data JPA", "spring-jdbc-client": "Spring JdbcClient", "jooq": "jOOQ",
+	"spring-data-jpa": "Spring Data JPA", "spring-jdbc-client": "Spring JdbcClient", "jooq": "jOOQ", "mybatis-plus": "MyBatis-Plus",
 	"email": "Email", "spring-cloud-aws": "Spring Cloud AWS", "rabbitmq": "RabbitMQ",
-	"redis-caching": "Redis Caching", "opentelemetry": "OpenTelemetry", "kubernetes": "Kubernetes Manifests", "axelix": "Axelix",
+	"redis-caching": "Redis Caching", "opentelemetry": "OpenTelemetry", "async": "Async Processing", "spring-modulith": "Spring Modulith", "kubernetes": "Kubernetes Manifests", "axelix": "Axelix",
 	"ollama": "Ollama", "openai": "OpenAI", "anthropic": "Anthropic",
 }
 

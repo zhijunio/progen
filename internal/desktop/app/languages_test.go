@@ -13,6 +13,7 @@ func TestPreviewHighlightsTheGeneratedFileTypes(t *testing.T) {
 		"build.gradle":           "Gradle",
 		"settings.gradle":        "Gradle",
 		"application.properties": "Properties",
+		"application.yaml":       "YAML",
 		"application.yml":        "YAML",
 		"compose.yaml":           "YAML",
 		"V1__create_tables.sql":  "SQL",

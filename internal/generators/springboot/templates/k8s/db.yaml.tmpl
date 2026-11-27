@@ -172,7 +172,10 @@ spec:
                   name: {{ .ArtifactID }}-secrets
                   key: db_password
             - name: MYSQL_ROOT_PASSWORD
-              value: admin
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .ArtifactID }}-secrets
+                  key: db_root_password
           readinessProbe:
             tcpSocket:
               port: 3306

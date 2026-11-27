@@ -1,0 +1,66 @@
+package {{ .BasePackage }}.user.api;
+
+import {{ .BasePackage }}.user.security.AuthUtils;
+import {{ .BasePackage }}.user.application.CreateUserCmd;
+import {{ .BasePackage }}.user.application.UpdateUserCmd;
+import {{ .BasePackage }}.user.application.UserService;
+
+import static org.springframework.http.HttpStatus.CREATED;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/users")
+class UserController {
+    private final UserService userService;
+
+    UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    /** Creates a user account from the submitted registration details.
+     *
+     * @return the created user's public profile
+     */
+    @PostMapping
+    ResponseEntity<RegistrationResponse> createUser(@RequestBody @Valid RegistrationRequest req) {
+        var cmd = new CreateUserCmd(req.name(), req.email(), req.password());
+        userService.createUser(cmd);
+        var response = new RegistrationResponse(req.name(), req.email(), "ROLE_USER");
+        return ResponseEntity.status(CREATED.value()).body(response);
+    }
+
+    /** Updates the authenticated user's display name.
+     *
+     * @return an empty response after the profile is updated
+     */
+    @PutMapping("/me")
+    @SecurityRequirement(name = "Bearer")
+    ResponseEntity<Void> updateUser(@RequestBody @Valid UpdateUserRequest request) {
+        var currentUserId = AuthUtils.getCurrentUserIdOrThrow();
+        var cmd = new UpdateUserCmd(request.name());
+        userService.updateUser(currentUserId, cmd);
+        return ResponseEntity.ok().build();
+    }
+
+    public record RegistrationRequest(
+            @NotBlank(message = "Name is required") String name,
+            @NotBlank(message = "Email is required") @Email(message = "Invalid email address") String email,
+            @NotBlank(message = "Password is required") String password) {}
+
+    /** Public profile returned after registration. */
+    public record RegistrationResponse(String name, String email, String role) {}
+
+    public record UpdateUserRequest(
+            @NotBlank(message = "Name must not be empty")
+            @Size(min = 2, max = 100, message = "Name must be between 2 and 100 characters")
+            @Pattern(regexp = "^[a-zA-Z\\s'-]+$", message = "Name contains invalid characters")
+            String name) {}
+}

@@ -35,7 +35,7 @@ describe('httpClient', () => {
     authStore.setAuthData({ name: 'Jane', email: 'jane@example.com', role: 'ROLE_USER' }, 'old');
     fetchMock
       .mockResolvedValueOnce(jsonResponse(401))
-      .mockResolvedValueOnce(jsonResponse(200, { accessToken: 'new', refreshToken: 'r' }))
+      .mockResolvedValueOnce(jsonResponse(200, { accessToken: 'new' }))
       .mockResolvedValueOnce(jsonResponse(200, { name: 'Jane' }));
 
     const result = await http.get<{ name: string }>('/api/auth/me');

@@ -1,0 +1,40 @@
+package {{ .BasePackage }}.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+@SpringJUnitConfig(classes = {AsyncConfigTests.AsyncProbe.class, AsyncConfig.class})
+class AsyncConfigTests {
+    @Autowired
+    private AsyncTask asyncTask;
+
+    @Test
+    void runsWorkOnTheConfiguredExecutor() throws Exception {
+        String threadName = asyncTask.threadName().get(5, TimeUnit.SECONDS);
+
+        assertThat(threadName).startsWith("background-");
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class AsyncProbe {
+        @Bean
+        AsyncTask asyncTask() {
+            return new AsyncTask();
+        }
+    }
+
+    static class AsyncTask {
+        @Async("backgroundTaskExecutor")
+        public CompletableFuture<String> threadName() {
+            return CompletableFuture.completedFuture(Thread.currentThread().getName());
+        }
+    }
+}

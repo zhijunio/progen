@@ -1,14 +1,14 @@
 package {{ .BasePackage }}.config;
 
 {{- if .RestApiEnabled }}
-import {{ .BasePackage }}.users.JwtFilter;
-import {{ .BasePackage }}.users.TokenHelper;
+import {{ .BasePackage }}.user.security.JwtFilter;
+import {{ .BasePackage }}.user.security.TokenHelper;
 {{ end }}
-import {{ .BasePackage }}.users.Role;
-{{- if .AxelixSupport }}
+import {{ .BasePackage }}.user.domain.Role;
 {{- if .RestApiEnabled }}
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 {{- end }}
+{{- if .AxelixSupport }}
 import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
@@ -26,7 +26,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
 class SecurityConfig {
-    {{- if .AxelixSupport }}
     {{- if .RestApiEnabled }}
     // Keep the application JWT filter in its API security chain only.
     @Bean
@@ -37,6 +36,7 @@ class SecurityConfig {
     }
     {{- end }}
 
+    {{- if .AxelixSupport }}
     // Axelix validates Master's JWT independently of application authentication.
     @Bean
     @Order(0)

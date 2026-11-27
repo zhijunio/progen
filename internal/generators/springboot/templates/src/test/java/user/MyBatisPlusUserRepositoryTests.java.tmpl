@@ -1,0 +1,59 @@
+package {{ .BasePackage }}.user.persistence;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import {{ .BasePackage }}.user.domain.Role;
+import {{ .BasePackage }}.user.domain.UserAccount;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class MyBatisPlusUserRepositoryTests {
+    @Mock
+    private UserMapper userMapper;
+
+    private MyBatisPlusUserRepository repository;
+
+    @BeforeEach
+    void setUp() {
+        repository = new MyBatisPlusUserRepository(userMapper);
+    }
+
+    @Test
+    void rejectsAnAccountThatWasAlreadyUpdated() {
+        var current = new UserEntity();
+        current.setId(1L);
+        current.setVersion(2L);
+        when(userMapper.selectById(1L)).thenReturn(current);
+
+        assertThatThrownBy(() -> repository.updateUser(accountWithVersion(1L), "Stale Name"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("User was changed by another request. Reload and try again.");
+
+        verify(userMapper, never()).updateById(current);
+    }
+
+    @Test
+    void rejectsAnUpdateWhenTheOptimisticLockInterceptorReportsNoRows() {
+        var current = new UserEntity();
+        current.setId(1L);
+        current.setVersion(2L);
+        when(userMapper.selectById(1L)).thenReturn(current);
+        when(userMapper.updateById(current)).thenReturn(0);
+
+        assertThatThrownBy(() -> repository.updateUser(accountWithVersion(2L), "Concurrent Name"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("User was changed by another request. Reload and try again.");
+    }
+
+    private UserAccount accountWithVersion(Long version) {
+        return new UserAccount(1L, "Administrator", "admin@gmail.com", "encoded", Role.ROLE_ADMIN,
+                java.time.Instant.EPOCH, null, version);
+    }
+}

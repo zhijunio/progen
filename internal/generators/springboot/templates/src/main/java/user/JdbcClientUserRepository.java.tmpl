@@ -1,0 +1,98 @@
+package {{ .BasePackage }}.user.persistence;
+
+import {{ .BasePackage }}.user.application.UserRepository;
+import {{ .BasePackage }}.user.domain.Role;
+import {{ .BasePackage }}.user.domain.UserAccount;
+
+import org.springframework.jdbc.core.RowMapper;
+import java.util.Optional;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JdbcClientUserRepository implements UserRepository {
+    private final JdbcClient jdbcClient;
+
+    JdbcClientUserRepository(JdbcClient jdbcClient) {
+        this.jdbcClient = jdbcClient;
+    }
+
+    public Optional<UserAccount> findByEmailIgnoreCase(String email) {
+        return jdbcClient.sql("""
+                        select id, name, email, password, role, created_at, updated_at, version
+                        from users where lower(email) = lower(:email)
+                        """)
+                .param("email", email)
+                .query(new UserEntityRowMapper())
+                .optional()
+                .map(this::toAccount);
+    }
+
+    public Optional<UserAccount> findById(Long id) {
+        return jdbcClient.sql("""
+                        select id, name, email, password, role, created_at, updated_at, version
+                        from users where id = :id
+                        """)
+                .param("id", id)
+                .query(new UserEntityRowMapper())
+                .optional()
+                .map(this::toAccount);
+    }
+
+    public void save(UserAccount user) {
+        jdbcClient.sql("""
+                        insert into users (name, email, password, role, created_at, version)
+                        values (:name, :email, :password, :role, current_timestamp, 0)
+                        """)
+                .param("name", user.name())
+                .param("email", user.email())
+                .param("password", user.password())
+                .param("role", user.role().name())
+                .update();
+    }
+
+    public void updateUser(UserAccount user, String name) {
+        int updated = jdbcClient.sql("""
+                        update users set name = :name, updated_at = current_timestamp, version = version + 1
+                        where id = :id and version = :version
+                        """)
+                .param("id", user.id())
+                .param("version", user.version())
+                .param("name", name)
+                .update();
+        if (updated == 0) {
+            throw new IllegalStateException("User was changed by another request. Reload and try again.");
+        }
+    }
+
+    static class UserEntityRowMapper implements RowMapper<UserEntity> {
+        @Override
+        public UserEntity mapRow(ResultSet rs, int rowNum) throws SQLException {
+            var user = new UserEntity();
+            user.setId(rs.getLong("id"));
+            user.setName(rs.getString("name"));
+            user.setEmail(rs.getString("email"));
+            user.setPassword(rs.getString("password"));
+            user.setRole(Role.valueOf(rs.getString("role")));
+            user.setCreatedAt(rs.getTimestamp("created_at").toInstant());
+            var updatedAt = rs.getTimestamp("updated_at");
+            user.setUpdatedAt(updatedAt == null ? null : updatedAt.toInstant());
+            user.setVersion(rs.getLong("version"));
+            return user;
+        }
+    }
+
+    private UserAccount toAccount(UserEntity entity) {
+        return new UserAccount(
+                entity.getId(),
+                entity.getName(),
+                entity.getEmail(),
+                entity.getPassword(),
+                entity.getRole(),
+                entity.getCreatedAt(),
+                entity.getUpdatedAt(),
+                entity.getVersion());
+    }
+}

@@ -1,8 +1,8 @@
 package {{ .BasePackage }};
 
 import static com.tngtech.archunit.core.domain.JavaModifier.*;
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import com.enofex.taikai.Taikai;
 import com.enofex.taikai.core.ClassCriteria;
@@ -11,14 +11,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 
-import com.tngtech.archunit.core.domain.Dependency;
-import com.tngtech.archunit.core.domain.JavaClass;
-import com.tngtech.archunit.lang.ArchCondition;
-import com.tngtech.archunit.lang.ArchRule;
-import com.tngtech.archunit.lang.ConditionEvents;
-import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.lang.ArchRule;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Order;
 {{- if eq .PersistenceType "Spring Data JPA" }}
@@ -29,10 +24,20 @@ import java.util.UUID;
 import org.springframework.data.repository.Repository;
 {{- end }}
 import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RestController;
+import {{ .BasePackage }}_fixture.api.fixture.IllegalApiFixture;
+import {{ .BasePackage }}_fixture.persistence.fixture.PersistenceFixture;
 
 @Order(1)
 class ArchUnitTests {
     private static final String BASE_PACKAGE = ArchUnitTests.class.getPackageName();
+    private static final ArchRule API_LAYER_BOUNDARY = noClasses()
+            .that()
+            .resideInAPackage("..api..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAnyPackage("..domain..", "..persistence..");
     private static JavaClasses importedClasses;
 
     @BeforeAll
@@ -97,44 +102,81 @@ class ArchUnitTests {
     }
 
     @Test
-    void controllersShouldNotBeAccessedByDomain() {
-      noClasses()
-            .that()
-            .resideInAPackage("..domain..")
-            .should()
-            .accessClassesThat()
-            .resideInAPackage("..web..")
-            .check(importedClasses);
+    void restControllersShouldNotDependOnPersistenceTypes() {
+        noClasses()
+                .that()
+                .areAnnotatedWith(RestController.class)
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage("..persistence..")
+                .check(importedClasses);
     }
 
-    // Services are public (accessible to inbound handlers in the same module),
-    // but must only be accessed from within their own module — other modules must go through *API facades.
     @Test
-    void servicesShouldNotBeUsedFromOtherModules() {
-        classes()
+    void mvcControllersShouldNotDependOnPersistenceTypes() {
+        noClasses()
+                .that()
+                .areAnnotatedWith(Controller.class)
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage("..persistence..")
+                .check(importedClasses);
+    }
+
+    @Test
+    void apiLayerShouldNotDependOnDomainOrPersistence() {
+        API_LAYER_BOUNDARY.check(importedClasses);
+    }
+
+    @Test
+    void apiBoundaryRejectsPersistenceDependencies() {
+        var fixtureClasses = new ClassFileImporter().importClasses(IllegalApiFixture.class, PersistenceFixture.class);
+
+        assertThat(API_LAYER_BOUNDARY.evaluate(fixtureClasses).hasViolation()).isTrue();
+    }
+
+    @Test
+    void applicationLayerShouldNotDependOnApiOrPersistence() {
+        noClasses()
+                .that()
+                .resideInAPackage("..application..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage("..api..", "..persistence..")
+                .check(importedClasses);
+    }
+
+    @Test
+    void domainLayerShouldNotDependOnOuterLayers() {
+        noClasses()
+                .that()
+                .resideInAPackage("..domain..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage("..api..", "..application..", "..persistence..")
+                .check(importedClasses);
+    }
+
+    // Services coordinate application behavior and must not depend on inbound MVC adapters.
+    @Test
+    void servicesShouldNotDependOnControllers() {
+        noClasses()
             .that()
             .areAnnotatedWith(Service.class)
-            .should(new ArchCondition<>("only be accessed from same module") {
-                @Override
-                public void check(JavaClass service, ConditionEvents events) {
-                    String serviceModule = moduleOf(service);
-                    for (Dependency dependency : service.getDirectDependenciesToSelf()) {
-                        JavaClass origin = dependency.getOriginClass();
-                        String originModule = moduleOf(origin);
-                        if (!serviceModule.equals(originModule)) {
-                            String message =
-                                    origin.getName() + " accesses " + service.getName() + " from another module";
-                            events.add(SimpleConditionEvent.violated(dependency, message));
-                        }
-                    }
-                }
-            })
+            .should()
+            .dependOnClassesThat()
+            .areAnnotatedWith(RestController.class)
             .check(importedClasses);
     }
 
-    private static String moduleOf(JavaClass clazz) {
-        String pkg = clazz.getPackageName();
-        String[] parts = pkg.split("\\.");
-        return parts[BASE_PACKAGE.split("\\.").length];
+    @Test
+    void servicesShouldNotDependOnMvcViewControllers() {
+        noClasses()
+                .that()
+                .areAnnotatedWith(Service.class)
+                .should()
+                .dependOnClassesThat()
+                .areAnnotatedWith(Controller.class)
+                .check(importedClasses);
     }
 }

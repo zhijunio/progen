@@ -1,0 +1,45 @@
+package {{ .BasePackage }}.user.api;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+
+import {{ .BasePackage }}.BaseIT;
+import {{ .BasePackage }}.user.application.UserRepository;
+import {{ .BasePackage }}.user.domain.UserAccount;
+import {{ .BasePackage }}.user.security.TokenHelper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.jdbc.Sql;
+
+@Sql("/test-data.sql")
+class MyBatisPlusRestConflictTests extends BaseIT {
+    @MockitoSpyBean
+    private UserRepository userRepository;
+
+    @Autowired
+    private TokenHelper tokenHelper;
+
+    @Test
+    void mapsARepositoryConflictToTheExistingGenericInternalServerError() {
+        doThrow(new IllegalStateException("User was changed by another request. Reload and try again."))
+                .when(userRepository)
+                .updateUser(any(UserAccount.class), eq("Stale Name"));
+
+        String token = tokenHelper.generateToken("admin@gmail.com").accessToken();
+        restTestClient
+                .put()
+                .uri("/api/users/me")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""
+                        {"name":"Stale Name"}
+                        """)
+                .exchange()
+                .expectStatus()
+                .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+}

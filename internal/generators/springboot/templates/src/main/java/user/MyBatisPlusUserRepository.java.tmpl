@@ -1,0 +1,55 @@
+package {{ .BasePackage }}.user.persistence;
+
+import {{ .BasePackage }}.user.application.UserRepository;
+import {{ .BasePackage }}.user.domain.UserAccount;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import java.util.Optional;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class MyBatisPlusUserRepository implements UserRepository {
+    private final UserMapper userMapper;
+
+    MyBatisPlusUserRepository(UserMapper userMapper) {
+        this.userMapper = userMapper;
+    }
+
+    public Optional<UserAccount> findByEmailIgnoreCase(String email) {
+        var query = new LambdaQueryWrapper<UserEntity>()
+                .apply("LOWER(email) = LOWER({0})", email);
+        return Optional.ofNullable(userMapper.selectOne(query)).map(this::toAccount);
+    }
+
+    public Optional<UserAccount> findById(Long id) {
+        return Optional.ofNullable(userMapper.selectById(id)).map(this::toAccount);
+    }
+
+    public void save(UserAccount user) {
+        var entity = new UserEntity();
+        entity.setName(user.name());
+        entity.setEmail(user.email());
+        entity.setPassword(user.password());
+        entity.setRole(user.role());
+        entity.setCreatedAt(user.createdAt());
+        entity.setVersion(user.version());
+        userMapper.insert(entity);
+    }
+
+    public void updateUser(UserAccount user, String name) {
+        var entity = userMapper.selectById(user.id());
+        if (entity == null || !user.version().equals(entity.getVersion())) {
+            throw new IllegalStateException("User was changed by another request. Reload and try again.");
+        }
+        entity.setName(name);
+        entity.setUpdatedAt(java.time.Instant.now());
+        if (userMapper.updateById(entity) == 0) {
+            throw new IllegalStateException("User was changed by another request. Reload and try again.");
+        }
+    }
+
+    private UserAccount toAccount(UserEntity entity) {
+        return new UserAccount(
+                entity.getId(), entity.getName(), entity.getEmail(), entity.getPassword(), entity.getRole(),
+                entity.getCreatedAt(), entity.getUpdatedAt(), entity.getVersion());
+    }
+}

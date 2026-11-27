@@ -36,16 +36,22 @@ repositories {
 }
 
 ext {
+{{- if .MyBatisPlusSupport }}
+  set("mybatisPlusVersion", "{{ .MybatisPlusVersion }}")
+{{- end }}
 {{- if .RestApiEnabled }}
   set("springdocOpenapiVersion", "{{ .SpringdocOpenapiVersion }}")
+  set("therapiRuntimeJavadocVersion", "{{ .TherapiRuntimeJavadocVersion }}")
 {{- end }}
 {{- if .SpringCloudAWSSupport }}
   set("awspringVersion", "{{ .SpringCloudAWSVersion }}")
   set("bootTcFlociVersion", "{{ .SpringBootFlociTcVersion }}")
 {{- end }}
-  set("springModulithVersion", "{{ .SpringModulithVersion }}")
 {{- if .SpringAISupport }}
   set("springAiVersion", "{{ .SpringAIVersion }}")
+{{- end }}
+{{- if .SpringModulithSupport }}
+  set("springModulithVersion", "{{ .SpringModulithVersion }}")
 {{- end }}
 {{- if or .ThymeleafSupport .JTESupport }}
   set("fontawesomeVersion", "{{ .FontAwesomeVersion }}")
@@ -73,7 +79,6 @@ ext {
 {{ end }}
   set("bootUIVersion", "{{ .BootUIVersion }}")
   set("palantirJavaFormatVersion", "{{ .PalantirJavaFormatVersion }}")
-  set("archunitVersion", "{{ .ArchunitVersion }}")
   set("taikaiVersion", "{{ .TaikaiVersion }}")
 }
 
@@ -103,6 +108,8 @@ dependencies {
     {{- end }}
     {{- if .RestApiEnabled }}
     implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocOpenapiVersion}"
+    implementation "com.github.therapi:therapi-runtime-javadoc:${therapiRuntimeJavadocVersion}"
+    annotationProcessor "com.github.therapi:therapi-runtime-javadoc-scribe:${therapiRuntimeJavadocVersion}"
     {{- end }}
     {{- if eq .PersistenceType "Spring Data JPA" }}
     implementation "org.springframework.boot:spring-boot-starter-data-jpa"
@@ -112,6 +119,10 @@ dependencies {
     {{- end }}
     {{- if eq .PersistenceType "jOOQ" }}
     implementation "org.springframework.boot:spring-boot-starter-jooq"
+    {{- end }}
+    {{- if .MyBatisPlusSupport }}
+    implementation "com.baomidou:mybatis-plus-spring-boot4-starter:${mybatisPlusVersion}"
+    implementation "com.baomidou:mybatis-plus-jsqlparser:${mybatisPlusVersion}"
     {{- end }}
     {{- if eq .DbType "PostgreSQL" }}
     runtimeOnly "org.postgresql:postgresql"
@@ -134,10 +145,6 @@ dependencies {
     {{- if eq .DbMigrationTool "Liquibase"}}
     implementation "org.springframework.boot:spring-boot-starter-liquibase"
     {{- end }}
-    implementation "org.springframework.modulith:spring-modulith-starter-core"
-    implementation "org.springframework.modulith:spring-modulith-starter-jdbc"
-    implementation "org.springframework.modulith:spring-modulith-docs"
-    runtimeOnly "org.springframework.modulith:spring-modulith-actuator"
     {{- if .SpringCloudAWSSupport }}
     implementation "io.awspring.cloud:spring-cloud-aws-starter"
     implementation "io.awspring.cloud:spring-cloud-aws-starter-s3"
@@ -177,6 +184,15 @@ dependencies {
     {{- if .AxelixSupport }}
     implementation "com.axelixlabs:axelix-spring-boot-4-starter:{{ .AxelixVersion }}"
     {{- end }}
+    {{- if .AsyncSupport }}
+    implementation "org.springframework:spring-aop"
+    implementation "io.micrometer:context-propagation"
+    {{- end }}
+    {{- if .SpringModulithSupport }}
+    implementation "org.springframework.modulith:spring-modulith-starter-core"
+    implementation "org.springframework.modulith:spring-modulith-starter-jdbc"
+    implementation "org.springframework.modulith:spring-modulith-actuator"
+    {{- end }}
 
     developmentOnly "org.springframework.boot:spring-boot-devtools"
     annotationProcessor "org.springframework.boot:spring-boot-configuration-processor"
@@ -186,6 +202,10 @@ dependencies {
     testImplementation "org.springframework.boot:spring-boot-starter-webmvc-test"
     testImplementation "org.springframework.boot:spring-boot-starter-validation-test"
     testImplementation "org.springframework.boot:spring-boot-starter-actuator-test"
+    {{- if .SpringModulithSupport }}
+    testImplementation "org.springframework.modulith:spring-modulith-starter-test"
+    testImplementation "org.springframework.modulith:spring-modulith-docs"
+    {{- end }}
     {{- if eq .PersistenceType "Spring Data JPA" }}
     testImplementation "org.springframework.boot:spring-boot-starter-data-jpa-test"
     {{- end }}
@@ -206,9 +226,10 @@ dependencies {
     {{- if .ThymeleafSupport }}
     testImplementation "org.springframework.boot:spring-boot-starter-thymeleaf-test"
     {{- end }}
-    testImplementation "org.springframework.modulith:spring-modulith-starter-test"
     testImplementation "org.springframework.boot:spring-boot-testcontainers"
-    testImplementation "org.testcontainers:testcontainers-junit-jupiter"
+    {{- if .RedisCachingSupport }}
+    testImplementation "org.testcontainers:testcontainers"
+    {{- end }}
     {{- if eq .DbType "PostgreSQL" }}
     testImplementation "org.testcontainers:testcontainers-postgresql"
     {{- end }}
@@ -232,7 +253,6 @@ dependencies {
     testImplementation "org.testcontainers:testcontainers-grafana"
     {{ end }}
     testImplementation "org.awaitility:awaitility"
-    testImplementation "com.tngtech.archunit:archunit-junit5:${archunitVersion}"
     testImplementation "com.enofex:taikai:${taikaiVersion}"
 }
 
@@ -244,7 +264,9 @@ dependencyManagement {
         {{- if .SpringAISupport }}
         mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
         {{- end }}
+        {{- if .SpringModulithSupport }}
         mavenBom "org.springframework.modulith:spring-modulith-bom:${springModulithVersion}"
+        {{- end }}
     }
 }
 

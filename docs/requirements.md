@@ -57,6 +57,7 @@ Each requirement is a feature or use case. Status values: `COMPLETED`, `IN PROGR
 | DB-01  | Persistence: Spring Data JPA, Spring JdbcClient or jOOQ  | COMPLETED |
 | DB-02  | Database: PostgreSQL, MySQL or MariaDB                   | COMPLETED |
 | DB-03  | Database migrations: Flyway or Liquibase                 | COMPLETED |
+| DB-04  | Generate Spring Boot 4 projects with optional MyBatis-Plus persistence, pagination and optimistic locking across existing supported combinations | IN_PROGRESS |
 
 ## 6. Generated project: web and UI
 

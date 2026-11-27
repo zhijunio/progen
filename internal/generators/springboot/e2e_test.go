@@ -86,6 +86,8 @@ func TestGenerateSpringBootWithAllFeatures(t *testing.T) {
 				SpringCloudAWSSupport: tt.SpringCloudAWSSupport,
 				HTMXSupport:           tt.HTMXSupport,
 				EmailSupport:          tt.EmailSupport,
+				AsyncSupport:          tt.frontend == sb.FrontendThymeleaf,
+				SpringModulithSupport: tt.frontend == sb.FrontendThymeleaf,
 				RabbitMQSupport:       tt.RabbitMQSupport,
 				RedisCachingSupport:   tt.RedisCachingSupport,
 				OpenTelemetrySupport:  tt.OpenTelemetrySupport,
@@ -104,6 +106,55 @@ func TestGenerateSpringBootWithAllFeatures(t *testing.T) {
 		})
 		if !passed {
 			t.FailNow()
+		}
+	}
+}
+
+func TestGenerateMyBatisPlusBuildDatabaseAndMigrationCombinations(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping generated-project compile matrix in short mode")
+	}
+
+	// SPA asset installation is covered by the existing all-features E2E test;
+	// keep this matrix focused on compiling MyBatis-Plus Java across all backend choices.
+	frontends := []sb.Frontend{sb.FrontendNone, sb.FrontendThymeleaf, sb.FrontendJTE}
+	buildTools := []sb.BuildTool{sb.Maven, sb.Gradle}
+	databases := []sb.DatabaseType{sb.MySQL, sb.PostgreSQL, sb.MariaDB}
+	migrations := []sb.DbMigrationTool{sb.Flyway, sb.Liquibase}
+	index := 0
+	for _, buildTool := range buildTools {
+		for _, database := range databases {
+			for _, migration := range migrations {
+				frontend := frontends[index%len(frontends)]
+				index++
+				runUnitTests := buildTool == sb.Maven && index == 1
+				name := fmt.Sprintf("mybatis-plus-%s-%s-%s-%d", strings.ToLower(buildTool.String()), strings.ToLower(database.String()), strings.ToLower(migration.String()), index)
+				t.Run(name, func(t *testing.T) {
+					pc := sb.ProjectConfig{
+						Frontend:        frontend,
+						AppName:         name,
+						GroupID:         "com.sivalabs",
+						ArtifactID:      name,
+						AppVersion:      "1.0",
+						BasePackage:     "com.sivalabs.myapp",
+						BuildTool:       buildTool,
+						PersistenceType: sb.MyBatisPlus,
+						DbType:          database,
+						DbMigrationTool: migration,
+						HTMXSupport:     frontend == sb.FrontendThymeleaf || frontend == sb.FrontendJTE,
+					}
+					projectDir := generate(t, pc)
+					executable, command := mvnExec, mvnTestCmd
+					if buildTool == sb.Gradle {
+						executable, command = gradleExec, gradleTestCmd
+					}
+					require.NoError(t, testGeneratedProject(projectDir, executable, command))
+					if runUnitTests {
+						require.NoError(t, testGeneratedProject(projectDir, mvnExec, "-Dtest=MyBatisPlusUserRepositoryTests,MyBatisPlusPagedResultTests test"))
+					}
+					cleanup(t, projectDir)
+				})
+			}
 		}
 	}
 }
@@ -184,9 +235,9 @@ func cleanup(t *testing.T, projectDir string) {
 }
 
 func testGeneratedProject(projectDir, executable, testCmd string) error {
-	cmd := exec.Command(executable, testCmd)
+	cmd := exec.Command(executable, strings.Fields(testCmd)...)
 	if hostOS == "windows" {
-		cmd = exec.Command("cmd", "/C", executable, testCmd)
+		cmd = exec.Command("cmd", append([]string{"/C", executable}, strings.Fields(testCmd)...)...)
 	}
 	cmd.Dir = projectDir
 	cmd.Stdout = os.Stdout

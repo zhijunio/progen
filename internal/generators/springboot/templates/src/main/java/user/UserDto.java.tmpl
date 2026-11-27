@@ -1,0 +1,8 @@
+package {{ .BasePackage }}.user.api;
+
+
+import java.time.Instant;
+
+/** Public user profile returned by authenticated user APIs. */
+public record UserDto(Long id, String name, String email, String role, Instant createdAt) {
+}
