@@ -1,0 +1,45 @@
+name: Generated project startup
+
+on:
+  pull_request:
+    paths:
+      - 'internal/generators/**'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/workflows/generated-startup.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'internal/generators/**'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/workflows/generated-startup.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  startup:
+    name: ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [maven-mybatis-jwt, gradle-jte-session]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v6
+        with:
+          java-version: 25
+          distribution: temurin
+      - name: Verify startup and login
+        env:
+          SMOKE_PROJECT: ${{ matrix.project }}
+        run: |
+          go test -tags startupsmoke ./internal/generators/springboot \
+            -run "^TestGeneratedProjectStartup$/^${SMOKE_PROJECT}$" -count=1 -timeout=12m -v
