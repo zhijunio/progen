@@ -3,7 +3,7 @@ package {{ .BasePackage }}.user.security;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+{{- if .RestApiEnabled }}import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;{{ end }}
 
 public final class SecurityUtils {
     private SecurityUtils() {}
@@ -15,9 +15,10 @@ public final class SecurityUtils {
             if (principal instanceof SecurityUser securityUser) {
                 return securityUser.getId();
             }
+{{- if .RestApiEnabled }}
             if (authentication instanceof JwtAuthenticationToken jwtAuthentication) {
                 return jwtAuthentication.getToken().getClaim("user_id");
-            }
+            }{{ end }}
         }
         return null;
     }

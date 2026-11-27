@@ -42,11 +42,12 @@ func TestAxelixGeneration(t *testing.T) {
 						var doc any
 						require.NoError(t, xml.Unmarshal(data, &doc))
 					}
-					security, err := os.ReadFile(filepath.Join(pc.AppName, "src/main/java/com/mycompany/myapp/config/SecurityConfig.java"))
-					require.NoError(t, err)
 					readme, err := os.ReadFile(filepath.Join(pc.AppName, "README.md"))
 					require.NoError(t, err)
 					if enabled {
+						security, err := os.ReadFile(filepath.Join(pc.AppName, "src/main/java/com/mycompany/myapp/config/SecurityConfig.java"))
+						require.NoError(t, err)
+						require.Contains(t, string(data), "spring-boot-starter-security")
 						require.Contains(t, string(data), "axelix-spring-boot-4-starter")
 						require.Contains(t, string(data), axelixVersion)
 						if buildTool == Maven {
@@ -57,16 +58,12 @@ func TestAxelixGeneration(t *testing.T) {
 						}
 						require.Contains(t, string(security), `http.securityMatcher("/actuator/axelix-*/**")`)
 						require.Contains(t, string(security), "@Order(0)")
-						if pc.RestApiEnabled() {
-							require.Contains(t, string(security), "registration.setEnabled(false)")
-						} else {
-							require.NotContains(t, string(security), "FilterRegistrationBean")
-						}
+						require.NotContains(t, string(security), "FilterRegistrationBean")
 						require.Contains(t, string(security), ".csrf(csrf -> csrf.disable())")
 						require.Contains(t, string(readme), "## Axelix")
 					} else {
 						require.NotContains(t, string(data), "axelix")
-						require.NotContains(t, string(security), "axelix")
+						require.NoFileExists(t, filepath.Join(pc.AppName, "src/main/java/com/mycompany/myapp/config/SecurityConfig.java"))
 						require.NotContains(t, string(readme), "Axelix")
 					}
 					configPath := filepath.Join(pc.AppName, ProjectConfigFile)

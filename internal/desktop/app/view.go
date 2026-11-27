@@ -36,7 +36,11 @@ func (w *Wizard) View(c *ui.Context) {
 				Children(func() { w.configureStep(c) })
 			return
 		}
-		content := ui.Scroll(c.Key("content")).Grow(1).Padding(48).AlignItems(ui.Center)
+		contentPadding := float32(48)
+		if w.page == pageNone && w.step == stepReview {
+			contentPadding = 8
+		}
+		content := ui.Scroll(c.Key("content")).Grow(1).Padding(contentPadding).AlignItems(ui.Center)
 		content.LinearGradient(background)
 		content.Children(func() { w.content(c) })
 	})
@@ -574,7 +578,7 @@ func (w *Wizard) generateButton(c *ui.Context) {
 }
 
 func reviewSection(c *ui.Context, title string, rows func()) ui.Element {
-	return ui.Column(c).Padding(16, 18).Radius(10).Border(1, ui.Hex("#dedfe7")).Background(ui.RGBA(255, 255, 255, 0.58)).Children(func() {
+	return ui.Column(c).Padding(12, 18).Radius(10).Border(1, ui.Hex("#dedfe7")).Background(ui.RGBA(255, 255, 255, 0.58)).Children(func() {
 		ui.Text(c, title).FontSize(15).FontWeight(700).TextColor(ui.Hex("#272938")).Margin(0, 0, 10, 0)
 		rows()
 	})
