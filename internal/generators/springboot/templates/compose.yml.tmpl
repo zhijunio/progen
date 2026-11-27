@@ -1,4 +1,10 @@
 services:
+  {{- if .AxelixSupport }}
+  axelix-master:
+    image: ghcr.io/axelixlabs/axelix:{{ .AxelixVersion }}
+    ports:
+      - "${AXELIX_MASTER_HOST_PORT:-2935}:2935"
+  {{- end }}
   {{- if eq .DbType "PostgreSQL" }}
   postgres:
     image: {{ .PostgresImage }}
@@ -127,6 +133,12 @@ services:
     container_name: {{ .ArtifactID }}
     environment:
       SPRING_PROFILES_ACTIVE: docker
+      {{- if .AxelixSupport }}
+      AXELIX_SBS_DISCOVERY_SELFREGISTRATION: "true"
+      AXELIX_SBS_DISCOVERY_MASTERURL: http://axelix-master:2935/api/internal/service/register
+      AXELIX_SBS_DISCOVERY_INSTANCEACTUATORURL: http://{{ .ArtifactID }}:8080/actuator
+      AXELIX_SBS_DISCOVERY_INSTANCENAME: {{ .ArtifactID }}
+      {{- end }}
       {{- if and .RestApiEnabled .SecuritySupport }}
       JWT_SECRET: ${JWT_SECRET:-}
       {{- end }}
@@ -225,6 +237,10 @@ services:
       {{- end }}
       {{- if .OpenTelemetrySupport }}
       grafana-lgtm:
+        condition: service_started
+      {{- end }}
+      {{- if .AxelixSupport }}
+      axelix-master:
         condition: service_started
       {{- end }}
     restart: unless-stopped

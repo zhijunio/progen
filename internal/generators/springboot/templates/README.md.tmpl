@@ -167,15 +167,21 @@ $ mise run restart
 ## Axelix
 
 This project includes the [Axelix](https://axelix.io/) Spring Boot 4 starter and build plugin.
-The plugin bundles project metadata into the application during the build.
+The plugin bundles project metadata into the application during the build. When Axelix is enabled,
+`mise run` starts Axelix Master from `compose.yml` and the `dev` profile registers this application
+with it. Open [http://localhost:2935](http://localhost:2935) and sign in with the local trial
+credentials `admin` / `admin`.
+{{- if .AxelixSupport }}
+The local trial uses Axelix's built-in JWT signing key. It is public and must not be used outside
+local development. Configure a private shared signing key for Master and this service before
+deploying. The `prod` profile disables the Axelix starter by default; set `AXELIX_ENABLED=true`
+only when connecting the service to a separately configured production Master.
+{{- end }}
 {{- if eq .BuildTool "Gradle" }}
 Axelix {{ .AxelixVersion }} requires Gradle's configuration cache to be disabled.
 If you enabled it globally, pass `--no-configuration-cache` to Gradle commands.
 {{- end }}
 
-Connect the service to Axelix Master using the
-[starter configuration guide](https://axelix.io/docs/start/configuring-spring-boot-starter).
-Configure the same JWT signing key and algorithm in Master and this service before deploying.
 The dedicated Spring Security filter chain delegates `/actuator/axelix-*/**` authentication to Axelix,
 which validates Master's JWT. Other endpoints use the application's security configuration.
 {{- end }}

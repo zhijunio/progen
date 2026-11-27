@@ -7,6 +7,16 @@ management:
     health:
       show-details: when_authorized
 
+{{- if .AxelixSupport }}
+axelix:
+  sbs:
+    discovery:
+      self-registration: true
+      master-url: http://localhost:${AXELIX_MASTER_HOST_PORT:2935}/api/internal/service/register
+      instance-actuator-url: http://host.docker.internal:${SERVER_PORT:8080}/actuator
+      instance-name: {{ .ArtifactID }}
+{{- end }}
+
 {{- if .RestApiEnabled }}
 app:
   cors:
