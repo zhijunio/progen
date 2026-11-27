@@ -14,7 +14,7 @@ DOCKER_IMAGE_NAME = "{{env.REGISTRY}}/{{env.IMAGE_NAME}}"
 
 [tasks.default]
 description = "Start local services and run the application"
-run = 'SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run'
+run = '{{ .MavenRunCommand }}'
 
 [tasks.help]
 description = "List available tasks"
@@ -38,7 +38,7 @@ run = "./mvnw -ntp verify"
 description = "Build Docker Image using Buildpacks"
 run = '''
 VERSION=$(./mvnw help:evaluate -Dexpression=project.version -q -DforceStdout)
-./mvnw clean compile spring-boot:build-image -DskipTests -DdockerImageName=$DOCKER_IMAGE_NAME:$VERSION
+{{ .MavenBuildImageCommand }}
 '''
 
 [tasks.push_image]

@@ -14,7 +14,11 @@ The `dev` profile supplies local defaults, so the generated project can start wi
 {{- if eq .BuildTool "Maven" }}
 
 ```shell
+{{- if .AxelixSupport }}
+SPRING_PROFILES_ACTIVE=dev ./mvnw -DskipTests prepare-package spring-boot:run
+{{- else }}
 SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
+{{- end }}
 ```
 {{- else }}
 
@@ -171,6 +175,10 @@ The plugin bundles project metadata into the application during the build. When 
 `mise run` starts Axelix Master from `compose.yml` and the `dev` profile registers this application
 with it. Open [http://localhost:2935](http://localhost:2935) and sign in with the local trial
 credentials `admin` / `admin`.
+{{- if eq .BuildTool "Maven" }}
+Maven startup skips tests and runs through `prepare-package` so the Axelix plugin can write the
+application metadata required for registration.
+{{- end }}
 {{- if .AxelixSupport }}
 The local trial uses Axelix's built-in JWT signing key. It is public and must not be used outside
 local development. Configure a private shared signing key for Master and this service before

@@ -13,9 +13,14 @@ This file provides guidance to AI Agents when working with code in this reposito
 {{- if eq .BuildTool "Maven" }}
 - **Full build with tests**: `./mvnw clean verify`
 - **Single test class**: `./mvnw test -Dtest=com.example.MyTestClass`
+{{- if .AxelixSupport }}
+- **Run application**: `./mvnw -DskipTests prepare-package spring-boot:run`
+- **Docker image build**: `./mvnw -DskipTests clean prepare-package spring-boot:build-image`
+{{- else }}
 - **Run application**: `./mvnw spring-boot:run`
-- **Code formatting**: `./mvnw spotless:apply`
 - **Docker image build**: `./mvnw clean compile spring-boot:build-image -DskipTests`
+{{- end }}
+- **Code formatting**: `./mvnw spotless:apply`
 {{- end }}
 
 ## Commit and Pull Request Guidelines

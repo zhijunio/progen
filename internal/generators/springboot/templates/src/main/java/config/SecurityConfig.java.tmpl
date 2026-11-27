@@ -31,11 +31,15 @@ class SecurityConfig {
     // Axelix validates its own token independently of application authentication.
     @Bean
     @Order(0)
-    SecurityFilterChain axelixSecurityFilterChain(HttpSecurity http) throws Exception {
-        return http.securityMatcher("/actuator/axelix-*/**")
-                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
-                .csrf(csrf -> csrf.disable())
-                .build();
+    SecurityFilterChain axelixSecurityFilterChain(HttpSecurity http) {
+        try {
+            return http.securityMatcher("/actuator/axelix-*/**")
+                    .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                    .csrf(csrf -> csrf.disable())
+                    .build();
+        } catch (Exception e) {
+            throw new IllegalStateException("Unable to configure Axelix security filter chain", e);
+        }
     }
     {{- end }}
 

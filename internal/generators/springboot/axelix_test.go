@@ -33,6 +33,7 @@ func TestAxelixGeneration(t *testing.T) {
 						require.NoError(t, gen.generate(pc))
 					}
 					require.NoError(t, NewDockerComposeConfig(pg).generate(pc))
+					require.NoError(t, NewMiseConfig(pg).generate(pc))
 					for _, template := range []struct {
 						source string
 						target string
@@ -60,6 +61,8 @@ func TestAxelixGeneration(t *testing.T) {
 					require.NoError(t, err)
 					prodConfig, err := os.ReadFile(filepath.Join(pc.AppName, "src/main/resources/application-prod.yaml"))
 					require.NoError(t, err)
+					miseConfig, err := os.ReadFile(filepath.Join(pc.AppName, "mise.toml"))
+					require.NoError(t, err)
 					if enabled {
 						security, err := os.ReadFile(filepath.Join(pc.AppName, "src/main/java/com/mycompany/myapp/config/SecurityConfig.java"))
 						require.NoError(t, err)
@@ -69,12 +72,15 @@ func TestAxelixGeneration(t *testing.T) {
 						if buildTool == Maven {
 							require.Contains(t, string(data), "axelix-maven-plugin")
 							require.Contains(t, string(data), "<goal>axelix-generate-project-info</goal>")
+							require.Contains(t, string(data), "<phase>prepare-package</phase>")
 						} else {
 							require.Contains(t, string(data), `id "com.axelixlabs.axelix"`)
 						}
 						require.Contains(t, string(security), `http.securityMatcher("/actuator/axelix-*/**")`)
 						require.Contains(t, string(security), "@Order(0)")
 						require.NotContains(t, string(security), "FilterRegistrationBean")
+						require.NotContains(t, string(security), "throws Exception")
+						require.Contains(t, string(security), "Unable to configure Axelix security filter chain")
 						require.Contains(t, string(security), ".csrf(csrf -> csrf.disable())")
 						require.Contains(t, string(readme), "## Axelix")
 						require.Contains(t, string(compose), "image: ghcr.io/axelixlabs/axelix:"+axelixVersion)
@@ -84,11 +90,19 @@ func TestAxelixGeneration(t *testing.T) {
 						require.Contains(t, string(devConfig), "http://localhost:${AXELIX_MASTER_HOST_PORT:2935}/api/internal/service/register")
 						require.Contains(t, string(devConfig), "http://host.docker.internal:${SERVER_PORT:8080}/actuator")
 						require.Contains(t, string(prodConfig), "enabled: ${AXELIX_ENABLED:false}")
+						if buildTool == Maven {
+							require.Contains(t, string(miseConfig), "-DskipTests prepare-package spring-boot:run")
+							require.Contains(t, string(miseConfig), "-DskipTests clean prepare-package spring-boot:build-image")
+						}
 					} else {
 						require.NotContains(t, string(data), "axelix")
 						require.NotContains(t, string(compose), "axelix")
 						require.NotContains(t, string(devConfig), "axelix")
 						require.NotContains(t, string(prodConfig), "axelix")
+						if buildTool == Maven {
+							require.Contains(t, string(miseConfig), "./mvnw spring-boot:run")
+							require.NotContains(t, string(miseConfig), "prepare-package spring-boot:run")
+						}
 						require.NoFileExists(t, filepath.Join(pc.AppName, "src/main/java/com/mycompany/myapp/config/SecurityConfig.java"))
 						require.NotContains(t, string(readme), "Axelix")
 					}
