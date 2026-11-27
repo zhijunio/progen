@@ -32,6 +32,16 @@ func TestAxelixGeneration(t *testing.T) {
 					for _, gen := range []configGenerator{NewBuildToolConfig(pg), NewSecurityConfig(pg), NewReadMeConfig(pg)} {
 						require.NoError(t, gen.generate(pc))
 					}
+					require.NoError(t, NewDockerComposeConfig(pg).generate(pc))
+					for _, template := range []struct {
+						source string
+						target string
+					}{
+						{"src/main/resources/application-dev.yaml.tmpl", "src/main/resources/application-dev.yaml"},
+						{"src/main/resources/application-prod.yaml.tmpl", "src/main/resources/application-prod.yaml"},
+					} {
+						require.NoError(t, pg.executeTemplate(pc, template.source, template.target))
+					}
 					buildFile := "pom.xml"
 					if buildTool == Gradle {
 						buildFile = "build.gradle"
@@ -43,6 +53,12 @@ func TestAxelixGeneration(t *testing.T) {
 						require.NoError(t, xml.Unmarshal(data, &doc))
 					}
 					readme, err := os.ReadFile(filepath.Join(pc.AppName, "README.md"))
+					require.NoError(t, err)
+					compose, err := os.ReadFile(filepath.Join(pc.AppName, "compose.yml"))
+					require.NoError(t, err)
+					devConfig, err := os.ReadFile(filepath.Join(pc.AppName, "src/main/resources/application-dev.yaml"))
+					require.NoError(t, err)
+					prodConfig, err := os.ReadFile(filepath.Join(pc.AppName, "src/main/resources/application-prod.yaml"))
 					require.NoError(t, err)
 					if enabled {
 						security, err := os.ReadFile(filepath.Join(pc.AppName, "src/main/java/com/mycompany/myapp/config/SecurityConfig.java"))
@@ -61,8 +77,18 @@ func TestAxelixGeneration(t *testing.T) {
 						require.NotContains(t, string(security), "FilterRegistrationBean")
 						require.Contains(t, string(security), ".csrf(csrf -> csrf.disable())")
 						require.Contains(t, string(readme), "## Axelix")
+						require.Contains(t, string(compose), "image: ghcr.io/axelixlabs/axelix:"+axelixVersion)
+						require.Contains(t, string(compose), "AXELIX_SBS_DISCOVERY_SELFREGISTRATION: \"true\"")
+						require.Contains(t, string(compose), "http://axelix-master:2935/api/internal/service/register")
+						require.Contains(t, string(devConfig), "self-registration: true")
+						require.Contains(t, string(devConfig), "http://localhost:${AXELIX_MASTER_HOST_PORT:2935}/api/internal/service/register")
+						require.Contains(t, string(devConfig), "http://host.docker.internal:${SERVER_PORT:8080}/actuator")
+						require.Contains(t, string(prodConfig), "enabled: ${AXELIX_ENABLED:false}")
 					} else {
 						require.NotContains(t, string(data), "axelix")
+						require.NotContains(t, string(compose), "axelix")
+						require.NotContains(t, string(devConfig), "axelix")
+						require.NotContains(t, string(prodConfig), "axelix")
 						require.NoFileExists(t, filepath.Join(pc.AppName, "src/main/java/com/mycompany/myapp/config/SecurityConfig.java"))
 						require.NotContains(t, string(readme), "Axelix")
 					}
