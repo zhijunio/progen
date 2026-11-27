@@ -3,6 +3,7 @@ package {{ .BasePackage }}.user.api;
 import {{ .BasePackage }}.user.security.SecurityUtils;
 import {{ .BasePackage }}.user.application.CreateUserCmd;
 import {{ .BasePackage }}.user.application.UpdateUserCmd;
+import {{ .BasePackage }}.user.application.UserNotFoundException;
 import {{ .BasePackage }}.user.application.UserService;
 
 import static org.springframework.http.HttpStatus.CREATED;

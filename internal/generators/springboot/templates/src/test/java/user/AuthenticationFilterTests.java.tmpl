@@ -38,7 +38,7 @@ class AuthenticationFilterTests extends BaseIT {
         restTestClient.post()
                 .uri("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body("""{"email":"admin@example.com","password":"wrong"}""")
+                .body("{\"email\":\"admin@example.com\",\"password\":\"wrong\"}")
                 .exchange()
                 .expectStatus()
                 .isUnauthorized();
