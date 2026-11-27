@@ -214,6 +214,21 @@ func TestGenerateStopsWhenContextCancelled(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
+func TestGenerateDoesNotReplaceAnExistingFile(t *testing.T) {
+	pc := DefaultProjectConfig()
+	outputDir := t.TempDir()
+	path := filepath.Join(outputDir, pc.AppName)
+	require.NoError(t, os.WriteFile(path, []byte("keep"), 0o644))
+
+	for _, overwrite := range []bool{false, true} {
+		_, err := Generate(t.Context(), pc, GenerateOptions{OutputDir: outputDir, Overwrite: overwrite})
+		require.Error(t, err)
+		content, err := os.ReadFile(path)
+		require.NoError(t, err)
+		require.Equal(t, "keep", string(content))
+	}
+}
+
 func TestGenerateRejectsInvalidConfig(t *testing.T) {
 	pc := DefaultProjectConfig()
 	pc.AppName = "../escape"

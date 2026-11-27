@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"charm.land/huh/v2"
 	sb "github.com/sivaprasadreddy/progen/internal/generators/springboot"
@@ -11,7 +12,7 @@ import (
 
 // getAnswers collects the project configuration through interactive terminal prompts.
 // It returns huh.ErrUserAborted when the user cancels.
-func getAnswers() (sb.ProjectConfig, error) {
+func getAnswers(opts sb.GenerateOptions) (sb.ProjectConfig, error) {
 	answers := sb.ProjectConfig{
 		Frontend:        sb.FrontendNone,
 		AppName:         "myapp",
@@ -30,7 +31,7 @@ func getAnswers() (sb.ProjectConfig, error) {
 		huh.NewGroup(
 			huh.NewInput().
 				Title("Application Name (ex: boot-demo):").
-				Validate(validateNewAppDir).
+				Validate(func(name string) error { return validateNewAppDir(name, opts) }).
 				Value(&answers.AppName),
 
 			huh.NewInput().
@@ -141,14 +142,23 @@ func required(msg string) func(string) error {
 	}
 }
 
-// validateNewAppDir checks the application name and that no directory with that
-// name exists in the working directory, where the CLI generates the project.
-func validateNewAppDir(name string) error {
+func validateNewAppDir(name string, opts sb.GenerateOptions) error {
 	if err := sb.ValidateAppName(name); err != nil {
 		return err
 	}
-	if stat, err := os.Stat(name); err == nil && stat.IsDir() {
-		return fmt.Errorf("a directory with name '%s' already exists", name)
+	path := filepath.Join(opts.OutputDir, name)
+	info, err := os.Lstat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !opts.Overwrite {
+		return fmt.Errorf("%w: %s", sb.ErrProjectDirExists, path)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("output path is not a directory: %s", path)
 	}
 	return nil
 }

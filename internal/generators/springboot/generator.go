@@ -223,8 +223,11 @@ func Generate(ctx context.Context, pc ProjectConfig, opts GenerateOptions) (Gene
 	pg := projectGenerator{tmplFS: tmplsFS, outputDir: absOutputDir, output: opts.Output}
 	projectDir := pg.projectDir(pc)
 
-	if _, err := os.Stat(projectDir); err == nil && !opts.Overwrite {
-		return GenerateResult{}, fmt.Errorf("%w: %s", ErrProjectDirExists, projectDir)
+	if err := ctx.Err(); err != nil {
+		return GenerateResult{}, err
+	}
+	if err := prepareProjectDir(absOutputDir, projectDir, opts.Overwrite); err != nil {
+		return GenerateResult{}, err
 	}
 	if err := pg.generate(ctx, pc); err != nil {
 		return GenerateResult{}, err
@@ -242,6 +245,29 @@ func Generate(ctx context.Context, pc ProjectConfig, opts GenerateOptions) (Gene
 		return GenerateResult{}, err
 	}
 	return GenerateResult{ProjectDir: projectDir, Warnings: warnings}, nil
+}
+
+func prepareProjectDir(outputDir, projectDir string, overwrite bool) error {
+	if overwrite {
+		info, err := os.Lstat(projectDir)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		if err == nil && !info.IsDir() {
+			return fmt.Errorf("output path is not a directory: %s", projectDir)
+		}
+		return helpers.RecreateDir(projectDir)
+	}
+	if err := os.MkdirAll(outputDir, os.ModePerm); err != nil {
+		return err
+	}
+	if err := os.Mkdir(projectDir, os.ModePerm); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			return fmt.Errorf("%w: %s", ErrProjectDirExists, projectDir)
+		}
+		return err
+	}
+	return nil
 }
 
 type configGenerator interface {
@@ -263,10 +289,6 @@ func (pg projectGenerator) projectDir(pc ProjectConfig) string {
 }
 
 func (pg projectGenerator) generate(ctx context.Context, pc ProjectConfig) error {
-	if err := helpers.RecreateDir(pg.projectDir(pc)); err != nil {
-		return err
-	}
-
 	generators := []configGenerator{
 		NewGitIgnoreConfig(pg),
 		NewBuildToolConfig(pg),
