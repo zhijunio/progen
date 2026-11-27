@@ -3,6 +3,7 @@ package store
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -22,6 +23,10 @@ type Template struct {
 	Name          string                        `json:"name"`
 	Configuration config.GeneratorConfiguration `json:"configuration"`
 	UpdatedAt     time.Time                     `json:"updatedAt"`
+}
+
+type templateFile struct {
+	Templates []Template `json:"templates"`
 }
 
 // TemplateService stores the user's templates in templates.json in a
@@ -116,8 +121,8 @@ func (s *TemplateService) load() ([]Template, error) {
 	if err != nil {
 		return nil, err
 	}
-	var templates []Template
-	found, err := readJSONFile(path, &templates)
+	var data json.RawMessage
+	found, err := readJSONFile(path, &data)
 	if err != nil {
 		return nil, fmt.Errorf("read templates: %w", err)
 	}
@@ -125,12 +130,31 @@ func (s *TemplateService) load() ([]Template, error) {
 		// Before the user's first change, the starter templates. The first
 		// save or delete writes them to templates.json with that change, so
 		// from then on they are the user's to update or delete.
-		return starterTemplates(), nil
+		return append(originalStarterTemplates(), newStarterTemplates()...), nil
 	}
-	if templates == nil {
-		templates = []Template{}
+	if data[0] == '[' || string(data) == "null" {
+		var templates []Template
+		if err := json.Unmarshal(data, &templates); err != nil {
+			return nil, fmt.Errorf("read templates: %w", err)
+		}
+		// Old files already reflect any changes to the original starters.
+		for _, starter := range newStarterTemplates() {
+			if !slices.ContainsFunc(templates, func(t Template) bool {
+				return t.ID == starter.ID || strings.EqualFold(t.Name, starter.Name)
+			}) {
+				templates = append(templates, starter)
+			}
+		}
+		return templates, nil
 	}
-	return templates, nil
+	var file templateFile
+	if err := json.Unmarshal(data, &file); err != nil {
+		return nil, fmt.Errorf("read templates: %w", err)
+	}
+	if file.Templates == nil {
+		return nil, errors.New("read templates: expected a templates array")
+	}
+	return file.Templates, nil
 }
 
 func (s *TemplateService) store(templates []Template) error {
@@ -138,45 +162,62 @@ func (s *TemplateService) store(templates []Template) error {
 	if err != nil {
 		return err
 	}
-	if err := writeJSONFile(path, templates); err != nil {
+	if err := writeJSONFile(path, templateFile{Templates: templates}); err != nil {
 		return fmt.Errorf("save templates: %w", err)
 	}
 	return nil
 }
 
-// starterTemplates returns the templates the app comes with, in the order
-// they are listed: Maven, Mise, PostgreSQL, Flyway and Spring Data JPA with each kind of
-// frontend people start from most.
-func starterTemplates() []Template {
-	starter := func(id, name string, frontend config.FrontendSettings) Template {
-		return Template{
-			ID:   id,
-			Name: name,
-			Configuration: config.GeneratorConfiguration{
-				Project: config.ProjectSettings{
-					AppName:     "demo",
-					AppVersion:  "1.0.0",
-					GroupID:     "dev.sivalabs",
-					ArtifactID:  "demo",
-					PackageName: "dev.sivalabs.demo",
-					BuildTool:   config.BuildToolMaven,
-					TaskRunner:  config.TaskRunnerMise,
-				},
-				Frontend: frontend,
-				Database: config.DatabaseSettings{
-					Engine:               config.DatabasePostgreSQL,
-					MigrationTool:        config.MigrationFlyway,
-					PersistenceFramework: config.PersistenceSpringDataJPA,
-				},
-				Features: []config.Feature{},
-				AIModels: []config.AIModel{},
-			},
-		}
-	}
+func originalStarterTemplates() []Template {
 	return []Template{
-		starter("starter-rest-api", "REST API", config.FrontendSettings{Type: config.FrontendNone}),
-		starter("starter-thymeleaf-htmx", "Thymeleaf + HTMX", config.FrontendSettings{Type: config.FrontendThymeleaf, HTMX: true}),
-		starter("starter-angular", "Angular", config.FrontendSettings{Type: config.FrontendAngular}),
+		builtInTemplate("starter-rest-api", "REST API", config.FrontendNone, false),
+		builtInTemplate("starter-thymeleaf-htmx", "Thymeleaf + HTMX", config.FrontendThymeleaf, true),
+		builtInTemplate("starter-angular", "Angular", config.FrontendAngular, false),
+	}
+}
+
+func newStarterTemplates() []Template {
+	jte := builtInTemplate("example-jte-htmx", "JTE + HTMX", config.FrontendJTE, true)
+	jte.Configuration.Project.BuildTool = config.BuildToolGradle
+	jte.Configuration.Features = []config.Feature{config.FeatureSecurity}
+
+	react := builtInTemplate("example-react-jwt", "React + JWT", config.FrontendReact, false)
+	react.Configuration.Features = []config.Feature{config.FeatureSecurity}
+
+	mybatis := builtInTemplate("example-mybatis-jwt", "MyBatis-Plus + JWT", config.FrontendNone, false)
+	mybatis.Configuration.Database.Engine = config.DatabaseMySQL
+	mybatis.Configuration.Database.PersistenceFramework = config.PersistenceMyBatisPlus
+	mybatis.Configuration.Features = []config.Feature{config.FeatureSecurity}
+
+	axelix := builtInTemplate("example-modulith-axelix", "Spring Modulith + Axelix", config.FrontendNone, false)
+	axelix.Configuration.Features = []config.Feature{config.FeatureSpringModulith, config.FeatureAxelix}
+
+	return []Template{jte, react, mybatis, axelix}
+}
+
+func builtInTemplate(id, name string, frontend config.FrontendType, htmx bool) Template {
+	return Template{
+		ID:   id,
+		Name: name,
+		Configuration: config.GeneratorConfiguration{
+			Project: config.ProjectSettings{
+				AppName:     "demo",
+				AppVersion:  "1.0.0",
+				GroupID:     "dev.sivalabs",
+				ArtifactID:  "demo",
+				PackageName: "dev.sivalabs.demo",
+				BuildTool:   config.BuildToolMaven,
+				TaskRunner:  config.TaskRunnerMise,
+			},
+			Frontend: config.FrontendSettings{Type: frontend, HTMX: htmx},
+			Database: config.DatabaseSettings{
+				Engine:               config.DatabasePostgreSQL,
+				MigrationTool:        config.MigrationFlyway,
+				PersistenceFramework: config.PersistenceSpringDataJPA,
+			},
+			Features: []config.Feature{},
+			AIModels: []config.AIModel{},
+		},
 	}
 }
 

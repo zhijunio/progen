@@ -23,10 +23,7 @@ func newTestTemplateService(t *testing.T, withStarters bool) (*TemplateService, 
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), "Progen Desktop")
 	if !withStarters {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, templatesFileName), []byte("[]"), 0o644); err != nil {
+		if err := writeJSONFile(filepath.Join(dir, templatesFileName), templateFile{Templates: []Template{}}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -39,27 +36,32 @@ func TestTemplateServiceStartsWithStarterTemplates(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
-	want := map[string]config.FrontendSettings{
-		"Angular":          {Type: config.FrontendAngular},
-		"REST API":         {Type: config.FrontendNone},
-		"Thymeleaf + HTMX": {Type: config.FrontendThymeleaf, HTMX: true},
+	want := []struct {
+		name        string
+		buildTool   config.BuildTool
+		frontend    config.FrontendSettings
+		engine      config.DatabaseEngine
+		persistence config.PersistenceFramework
+		features    []config.Feature
+	}{
+		{"REST API", config.BuildToolMaven, config.FrontendSettings{Type: config.FrontendNone}, config.DatabasePostgreSQL, config.PersistenceSpringDataJPA, nil},
+		{"Thymeleaf + HTMX", config.BuildToolMaven, config.FrontendSettings{Type: config.FrontendThymeleaf, HTMX: true}, config.DatabasePostgreSQL, config.PersistenceSpringDataJPA, nil},
+		{"Angular", config.BuildToolMaven, config.FrontendSettings{Type: config.FrontendAngular}, config.DatabasePostgreSQL, config.PersistenceSpringDataJPA, nil},
+		{"JTE + HTMX", config.BuildToolGradle, config.FrontendSettings{Type: config.FrontendJTE, HTMX: true}, config.DatabasePostgreSQL, config.PersistenceSpringDataJPA, []config.Feature{config.FeatureSecurity}},
+		{"React + JWT", config.BuildToolMaven, config.FrontendSettings{Type: config.FrontendReact}, config.DatabasePostgreSQL, config.PersistenceSpringDataJPA, []config.Feature{config.FeatureSecurity}},
+		{"MyBatis-Plus + JWT", config.BuildToolMaven, config.FrontendSettings{Type: config.FrontendNone}, config.DatabaseMySQL, config.PersistenceMyBatisPlus, []config.Feature{config.FeatureSecurity}},
+		{"Spring Modulith + Axelix", config.BuildToolMaven, config.FrontendSettings{Type: config.FrontendNone}, config.DatabasePostgreSQL, config.PersistenceSpringDataJPA, []config.Feature{config.FeatureSpringModulith, config.FeatureAxelix}},
 	}
-	if got := templateNames(templates); !slices.Equal(got, []string{"REST API", "Thymeleaf + HTMX", "Angular"}) {
-		t.Fatalf("unexpected starter templates or order: %v", got)
+	if len(templates) != len(want) {
+		t.Fatalf("unexpected starter templates: %v", templateNames(templates))
 	}
-	for _, template := range templates {
-		frontend, ok := want[template.Name]
-		if !ok {
-			t.Errorf("unexpected starter template %q", template.Name)
-			continue
-		}
+	for i, template := range templates {
+		expected := want[i]
 		c := template.Configuration
-		if c.Frontend != frontend {
-			t.Errorf("%s: frontend %+v, want %+v", template.Name, c.Frontend, frontend)
-		}
-		if c.Project.BuildTool != config.BuildToolMaven || c.Project.TaskRunner != config.TaskRunnerMise ||
-			c.Database != (config.DatabaseSettings{Engine: config.DatabasePostgreSQL, MigrationTool: config.MigrationFlyway, PersistenceFramework: config.PersistenceSpringDataJPA}) ||
-			len(c.Features) != 0 || len(c.AIModels) != 0 {
+		if template.Name != expected.name || c.Frontend != expected.frontend ||
+			c.Project.BuildTool != expected.buildTool || c.Project.TaskRunner != config.TaskRunnerMise ||
+			c.Database != (config.DatabaseSettings{Engine: expected.engine, MigrationTool: config.MigrationFlyway, PersistenceFramework: expected.persistence}) ||
+			!slices.Equal(c.Features, expected.features) || len(c.AIModels) != 0 {
 			t.Errorf("%s: unexpected configuration %+v", template.Name, c)
 		}
 		if err := config.Validate(c); err != nil {
@@ -74,8 +76,9 @@ func TestTemplateServiceStartsWithStarterTemplates(t *testing.T) {
 	if _, err := s.Save(Template{Name: "Mine", Configuration: validConfiguration()}); err != nil {
 		t.Fatalf("save: %v", err)
 	}
+	wantNames := append(templateNames(templates), "Mine")
 	templates, _ = s.List()
-	if got := templateNames(templates); !slices.Equal(got, []string{"REST API", "Thymeleaf + HTMX", "Angular", "Mine"}) {
+	if got := templateNames(templates); !slices.Equal(got, wantNames) {
 		t.Errorf("expected the starters, then the new template, got %v", got)
 	}
 
@@ -85,8 +88,42 @@ func TestTemplateServiceStartsWithStarterTemplates(t *testing.T) {
 			t.Fatalf("delete %s: %v", template.Name, err)
 		}
 	}
-	if templates, _ = s.List(); len(templates) != 0 {
+	if templates, err = NewTemplateService(s.dir).List(); err != nil || len(templates) != 0 {
 		t.Errorf("deleted templates came back: %+v", templates)
+	}
+}
+
+func TestTemplateServiceAddsNewStartersToLegacyFileOnce(t *testing.T) {
+	s, dir := newTestTemplateService(t, true)
+	custom := Template{ID: "mine", Name: "react + jwt", Configuration: validConfiguration()}
+	if err := writeJSONFile(filepath.Join(dir, templatesFileName), []Template{custom}); err != nil {
+		t.Fatal(err)
+	}
+	templates, err := s.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := templateNames(templates); !slices.Equal(got, []string{"react + jwt", "JTE + HTMX", "MyBatis-Plus + JWT", "Spring Modulith + Axelix"}) {
+		t.Fatalf("legacy templates after loading: %v", got)
+	}
+	if templates[0].ID != custom.ID || templates[0].Configuration.Frontend != custom.Configuration.Frontend {
+		t.Fatalf("personal template was replaced: %+v", templates[0])
+	}
+
+	jte := templates[1]
+	jte.Name = "My JTE"
+	if _, err := s.Save(jte); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Delete(templates[2].ID); err != nil {
+		t.Fatal(err)
+	}
+	templates, err = NewTemplateService(s.dir).List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := templateNames(templates); !slices.Equal(got, []string{"react + jwt", "My JTE", "Spring Modulith + Axelix"}) {
+		t.Fatalf("legacy template changes after reopening: %v", got)
 	}
 }
 

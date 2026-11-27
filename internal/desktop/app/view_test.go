@@ -354,10 +354,10 @@ func TestTemplatesOpenAtReviewAndSaveTheEditedSelection(t *testing.T) {
 	for _, tpl := range list {
 		names = append(names, tpl.Name)
 	}
-	if !slices.Equal(names, []string{"REST API", "Thymeleaf + HTMX", "Angular", "Orders"}) {
+	if !slices.Equal(names, []string{"REST API", "Thymeleaf + HTMX", "Angular", "JTE + HTMX", "React + JWT", "MyBatis-Plus + JWT", "Spring Modulith + Axelix", "Orders"}) {
 		t.Fatalf("templates %q", names)
 	}
-	if got := list[3].Configuration; got.Project.AppName != "orders" || !got.Frontend.HTMX || got.Frontend.Type != config.FrontendThymeleaf {
+	if got := list[7].Configuration; got.Project.AppName != "orders" || !got.Frontend.HTMX || got.Frontend.Type != config.FrontendThymeleaf {
 		t.Errorf("saved %+v", got)
 	}
 	if list[1].Configuration.Project.AppName != "demo" {
@@ -368,7 +368,7 @@ func TestTemplatesOpenAtReviewAndSaveTheEditedSelection(t *testing.T) {
 	replace(t, tt, "Version", "2.0.0")
 	click(t, tt, "Update “Orders”")
 	list, _ = w.templates.List()
-	if !tt.HasText("Updated template “Orders”.") || len(list) != 4 || list[3].Configuration.Project.AppVersion != "2.0.0" {
+	if !tt.HasText("Updated template “Orders”.") || len(list) != 8 || list[7].Configuration.Project.AppVersion != "2.0.0" {
 		t.Errorf("not updated in place: %+v", list)
 	}
 }
@@ -377,7 +377,7 @@ func TestUpdateOpensATemplateAtTheProjectStep(t *testing.T) {
 	w := newTestWizard(t, nil)
 	tt := viewTester(w)
 	click(t, tt, "Templates")
-	if !tt.HasText("3 TEMPLATES") {
+	if !tt.HasText("7 TEMPLATES") {
 		t.Fatalf("Templates page: %q", tt.Texts())
 	}
 	if err := tt.Click("Update"); err != nil {
@@ -385,6 +385,44 @@ func TestUpdateOpensATemplateAtTheProjectStep(t *testing.T) {
 	}
 	if w.page != pageNone || w.step != stepConfigure || w.activeTemplate == nil || w.activeTemplate.Name != "REST API" {
 		t.Errorf("Update: page %d, step %d, template %v", w.page, w.step, w.activeTemplate)
+	}
+}
+
+func TestNewStarterTemplateCanBeUpdatedAndDeleted(t *testing.T) {
+	w := newTestWizard(t, nil)
+	for _, tID := range []string{"starter-rest-api", "starter-thymeleaf-htmx", "starter-angular"} {
+		if err := w.templates.Delete(tID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tt := viewTester(w)
+	click(t, tt, "Templates")
+	click(t, tt, "Update")
+	if w.page != pageNone || w.step != stepConfigure ||
+		w.selection.Frontend != (config.FrontendSettings{Type: config.FrontendJTE, HTMX: true}) ||
+		!slices.Contains(w.selection.Features, config.FeatureSecurity) {
+		t.Fatalf("JTE template not loaded at Configure: page %d, step %d, configuration %+v", w.page, w.step, w.selection)
+	}
+
+	next(t, w, tt)
+	click(t, tt, "Save as template")
+	replace(t, tt, "Template Name", "My JTE")
+	click(t, tt, "Update “JTE + HTMX”")
+	saved, err := w.templates.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(saved) != 4 || saved[0].Name != "My JTE" || saved[0].ID != "example-jte-htmx" {
+		t.Fatalf("starter was not updated in place: %+v", saved)
+	}
+	click(t, tt, "Templates")
+	click(t, tt, "Delete")
+	if !tt.HasText("Delete the template “My JTE”?") {
+		t.Fatalf("missing delete confirmation: %q", tt.Texts())
+	}
+	tt.ClickAt(alertButton(t, tt, "Delete"))
+	if !tt.HasText("3 TEMPLATES") || tt.HasText("JTE + HTMX") || tt.HasText("My JTE") {
+		t.Fatalf("starter was not deleted: %q", tt.Texts())
 	}
 }
 
@@ -396,13 +434,13 @@ func TestDeleteAsksFirst(t *testing.T) {
 		t.Fatalf("no confirmation: %q", tt.Texts())
 	}
 	click(t, tt, "Cancel")
-	if len(w.templateList) != 3 || tt.HasText("Delete the template “REST API”?") {
+	if len(w.templateList) != 7 || tt.HasText("Delete the template “REST API”?") {
 		t.Fatalf("Cancel deleted or kept the alert: %d templates", len(w.templateList))
 	}
 	click(t, tt, "Delete")
 	// The alert's Delete is the last match: the list's buttons come first.
 	tt.ClickAt(alertButton(t, tt, "Delete"))
-	if len(w.templateList) != 2 || w.templateList[0].Name != "Thymeleaf + HTMX" {
+	if len(w.templateList) != 6 || w.templateList[0].Name != "Thymeleaf + HTMX" {
 		t.Errorf("not deleted: %+v", w.templateList)
 	}
 }

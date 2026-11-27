@@ -59,19 +59,27 @@ Defaults are stored in `~/Library/Application Support/Progen Desktop/defaults.js
 
 ### Templates
 
-A template is a saved selection of every step's options, so you can reuse a combination you
-generate often. Progen Desktop comes with three, all using Maven, Mise, PostgreSQL, Flyway and Spring Data JPA:
-**REST API** (no frontend), **Thymeleaf + HTMX**, and **Angular**. They are yours to update or delete
-like any other.
+A template saves a project configuration for reuse. Progen Desktop includes seven starter templates.
+
+| Template | Configuration |
+| --- | --- |
+| REST API | API without a frontend |
+| Thymeleaf + HTMX | Server rendered pages with HTMX |
+| Angular | Angular frontend with a Spring Boot backend |
+| JTE + HTMX | Gradle, server rendered pages, and form login |
+| React + JWT | React frontend with JWT authentication |
+| MyBatis-Plus + JWT | MySQL and MyBatis-Plus with JWT authentication for the REST API |
+| Spring Modulith + Axelix | Modular Spring Boot application with local Axelix monitoring |
+
+All use Mise and Flyway. Unless listed otherwise, they use Maven, PostgreSQL, and Spring Data JPA.
 
 - **Save:** on the **Review** step, click **Save as template**, give it a name and click **Save template**.
   If you started from a template, you can **Update** that template or **Save as new**.
 - **Use:** the **Welcome** step lists your templates, and the **Templates** link below the steps shows
   them all at any time; its **Back** button returns to the step you were on. Click a template to go
   straight to **Review**, and use **Back** to change any selection before you generate.
-- **Update or delete:** each template in either list has **Update**, which opens it at the **Project**
-  step so you can change its selections and save it again from **Review**, and **Delete**, which asks for
-  confirmation first.
+- **Update or delete:** every template has **Update** and **Delete**. Update opens **Configure**.
+  Save your changes from **Review**. Delete asks for confirmation.
 
 Templates are stored in `~/Library/Application Support/Progen Desktop/templates.json`.
 
