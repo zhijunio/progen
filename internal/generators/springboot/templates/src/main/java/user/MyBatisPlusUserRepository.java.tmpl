@@ -17,11 +17,11 @@ class MyBatisPlusUserRepository implements UserRepository {
     public Optional<User> findByEmailIgnoreCase(String email) {
         var query = new LambdaQueryWrapper<UserEntity>()
                 .apply("LOWER(email) = LOWER({0})", email);
-        return Optional.ofNullable(userMapper.selectOne(query)).map(this::toAccount);
+        return Optional.ofNullable(userMapper.selectOne(query)).map(this::toUser);
     }
 
     public Optional<User> findById(Long id) {
-        return Optional.ofNullable(userMapper.selectById(id)).map(this::toAccount);
+        return Optional.ofNullable(userMapper.selectById(id)).map(this::toUser);
     }
 
     public void save(User user) {
@@ -47,7 +47,7 @@ class MyBatisPlusUserRepository implements UserRepository {
         }
     }
 
-    private User toAccount(UserEntity entity) {
+    private User toUser(UserEntity entity) {
         return new User(
                 entity.getId(), entity.getName(), entity.getEmail(), entity.getPassword(), entity.getRole(),
                 entity.getCreatedAt(), entity.getUpdatedAt(), entity.getVersion());

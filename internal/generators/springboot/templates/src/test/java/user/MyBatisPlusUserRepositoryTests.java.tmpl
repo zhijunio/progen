@@ -32,7 +32,7 @@ class MyBatisPlusUserRepositoryTests {
         current.setVersion(2L);
         when(userMapper.selectById(1L)).thenReturn(current);
 
-        assertThatThrownBy(() -> repository.updateUser(accountWithVersion(1L), "Stale Name"))
+        assertThatThrownBy(() -> repository.updateUser(userWithVersion(1L), "Stale Name"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("User was changed by another request. Reload and try again.");
 
@@ -47,12 +47,12 @@ class MyBatisPlusUserRepositoryTests {
         when(userMapper.selectById(1L)).thenReturn(current);
         when(userMapper.updateById(current)).thenReturn(0);
 
-        assertThatThrownBy(() -> repository.updateUser(accountWithVersion(2L), "Concurrent Name"))
+        assertThatThrownBy(() -> repository.updateUser(userWithVersion(2L), "Concurrent Name"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("User was changed by another request. Reload and try again.");
     }
 
-    private User accountWithVersion(Long version) {
+    private User userWithVersion(Long version) {
         return new User(1L, "Administrator", "admin@example.com", "encoded", Role.ROLE_ADMIN,
                 java.time.Instant.EPOCH, null, version);
     }

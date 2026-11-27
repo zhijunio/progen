@@ -39,7 +39,7 @@ class JooqUserRepository implements UserRepository {
                 .from(USERS)
                 .where(lower(EMAIL).eq(email.toLowerCase()))
                 .fetchOptional(this::mapRow)
-                .map(this::toAccount);
+                .map(this::toUser);
     }
 
     public Optional<User> findById(Long id) {
@@ -47,7 +47,7 @@ class JooqUserRepository implements UserRepository {
                 .from(USERS)
                 .where(ID.eq(id))
                 .fetchOptional(this::mapRow)
-                .map(this::toAccount);
+                .map(this::toUser);
     }
 
     public void save(User user) {
@@ -86,7 +86,7 @@ class JooqUserRepository implements UserRepository {
         return user;
     }
 
-    private User toAccount(UserEntity entity) {
+    private User toUser(UserEntity entity) {
         return new User(
                 entity.getId(), entity.getName(), entity.getEmail(), entity.getPassword(), entity.getRole(),
                 entity.getCreatedAt(), entity.getUpdatedAt(), entity.getVersion());

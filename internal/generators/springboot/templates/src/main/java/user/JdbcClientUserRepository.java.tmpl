@@ -27,7 +27,7 @@ class JdbcClientUserRepository implements UserRepository {
                 .param("email", email)
                 .query(new UserEntityRowMapper())
                 .optional()
-                .map(this::toAccount);
+                .map(this::toUser);
     }
 
     public Optional<User> findById(Long id) {
@@ -38,7 +38,7 @@ class JdbcClientUserRepository implements UserRepository {
                 .param("id", id)
                 .query(new UserEntityRowMapper())
                 .optional()
-                .map(this::toAccount);
+                .map(this::toUser);
     }
 
     public void save(User user) {
@@ -84,7 +84,7 @@ class JdbcClientUserRepository implements UserRepository {
         }
     }
 
-    private User toAccount(UserEntity entity) {
+    private User toUser(UserEntity entity) {
         return new User(
                 entity.getId(),
                 entity.getName(),
