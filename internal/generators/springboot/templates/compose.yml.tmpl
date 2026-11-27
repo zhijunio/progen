@@ -3,39 +3,57 @@ services:
   postgres:
     image: {{ .PostgresImage }}
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
       POSTGRES_DB: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-0}:5432"
   {{- end }}
   {{- if eq .DbType "MySQL" }}
   mysql:
     image: {{ .MysqlImage }}
     environment:
       MYSQL_DATABASE: test
-      MYSQL_USER: user
-      MYSQL_PASSWORD: secret
-      MYSQL_ROOT_PASSWORD: admin
+      MYSQL_USER: ${DB_USERNAME:-user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-admin}
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
     ports:
-      - "3306:3306"
+      - "${MYSQL_HOST_PORT:-0}:3306"
   {{- end }}
   {{- if eq .DbType "MariaDB" }}
   mariadb:
     image: {{ .MariadbImage }}
     environment:
       MYSQL_DATABASE: test
-      MYSQL_USER: user
-      MYSQL_PASSWORD: secret
-      MYSQL_ROOT_PASSWORD: admin
+      MYSQL_USER: ${DB_USERNAME:-user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-admin}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
     ports:
-      - "3306:3306"
+      - "${MARIADB_HOST_PORT:-0}:3306"
   {{- end }}
   {{ if .SpringCloudAWSSupport }}
   floci:
     image: {{ .FlociImage }}
     ports:
-      - "4566:4566"
+      - "${FLOCI_HOST_PORT:-14566}:4566"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./src/test/resources/floci-init/ready.d:/etc/floci/init/ready.d:ro
@@ -46,34 +64,51 @@ services:
   {{- if .EmailSupport }}
   mailpit:
     image: {{ .MailpitImage }}
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "${MAILPIT_SMTP_HOST_PORT:-11025}:1025"
+      - "${MAILPIT_UI_HOST_PORT:-18025}:8025"
   {{- end }}
 
   {{- if .RabbitMQSupport }}
   rabbitmq:
     image: {{ .RabbitMQImage }}
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: ${SPRING_RABBITMQ_USERNAME:-guest}
+      RABBITMQ_DEFAULT_PASS: ${SPRING_RABBITMQ_PASSWORD:-guest}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "${RABBITMQ_HOST_PORT:-0}:5672"
+      - "${RABBITMQ_MANAGEMENT_HOST_PORT:-0}:15672"
   {{- end }}
 
   {{- if .RedisCachingSupport }}
   redis:
     image: {{ .RedisImage }}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     ports:
-      - "6379:6379"
+      - "${REDIS_HOST_PORT:-0}:6379"
   {{- end }}
 
   {{- if .OllamaSupport }}
   ollama:
     image: {{ .OllamaImage }}
     ports:
-      - "11434:11434"
+      - "${OLLAMA_HOST_PORT:-21434}:11434"
     volumes:
       - ollama-data:/root/.ollama
   {{- end }}
@@ -82,9 +117,9 @@ services:
   grafana-lgtm:
     image: {{ .GrafanaLgtmImage }}
     ports:
-      - "3000:3000"
-      - "4317:4317"
-      - "4318:4318"
+      - "${GRAFANA_HOST_PORT:-0}:3000"
+      - "${OTEL_GRPC_HOST_PORT:-0}:4317"
+      - "${OTEL_HTTP_HOST_PORT:-0}:4318"
   {{ end }}
 
   {{ .ArtifactID }}:
@@ -92,34 +127,42 @@ services:
     container_name: {{ .ArtifactID }}
     environment:
       SPRING_PROFILES_ACTIVE: docker
+      {{- if .RestApiEnabled }}
+      JWT_SECRET: ${JWT_SECRET:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      CORS_ALLOWED_METHODS: ${CORS_ALLOWED_METHODS:-GET,POST,PUT,PATCH,DELETE,OPTIONS}
+      CORS_ALLOWED_HEADERS: ${CORS_ALLOWED_HEADERS:-Authorization,Content-Type}
+      {{- end }}
       {{- if eq .DbType "PostgreSQL" }}
       DB_URL: jdbc:postgresql://postgres:5432/postgres
-      DB_USERNAME: postgres
-      DB_PASSWORD: postgres
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
       {{- end }}
       {{- if eq .DbType "MySQL" }}
-      DB_URL: jdbc:mysql://localhost:3306/test
-      DB_USERNAME: user
-      DB_PASSWORD: secret
+      DB_URL: jdbc:mysql://mysql:3306/test
+      DB_USERNAME: ${DB_USERNAME:-user}
+      DB_PASSWORD: ${DB_PASSWORD:-secret}
       {{- end }}
       {{- if eq .DbType "MariaDB" }}
-      DB_URL: jdbc:mariadb://localhost:3306/test
-      DB_USERNAME: user
-      DB_PASSWORD: secret
+      DB_URL: jdbc:mariadb://mariadb:3306/test
+      DB_USERNAME: ${DB_USERNAME:-user}
+      DB_PASSWORD: ${DB_PASSWORD:-secret}
       {{- end }}
       {{- if .EmailSupport }}
       EMAIL_HOST: mailpit
       EMAIL_PORT: 1025
       {{- end }}
       {{- if .SpringCloudAWSSupport }}
-      SPRING_CLOUD_AWS_ENDPOINT: http://localhost:4566
-      SPRING_CLOUD_AWS_S3_ENDPOINT: http://localhost:4566
+      SPRING_CLOUD_AWS_ENDPOINT: http://floci:4566
+      SPRING_CLOUD_AWS_S3_ENDPOINT: http://floci:4566
       SPRING_CLOUD_AWS_CREDENTIALS_ACCESS_KEY: test
       SPRING_CLOUD_AWS_CREDENTIALS_SECRET_KEY: test
       {{- end }}
       {{- if .RabbitMQSupport }}
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${SPRING_RABBITMQ_USERNAME:-guest}
+      SPRING_RABBITMQ_PASSWORD: ${SPRING_RABBITMQ_PASSWORD:-guest}
       {{- end }}
       {{- if .RedisCachingSupport }}
       SPRING_DATA_REDIS_HOST: redis
@@ -147,31 +190,40 @@ services:
       - "8080:8080"
     depends_on:
       {{- if eq .DbType "PostgreSQL" }}
-      - postgres
+      postgres:
+        condition: service_healthy
       {{- end }}
       {{- if eq .DbType "MySQL" }}
-      - mysql
+      mysql:
+        condition: service_healthy
       {{- end }}
       {{- if eq .DbType "MariaDB" }}
-      - mariadb
+      mariadb:
+        condition: service_healthy
       {{- end }}
       {{- if .EmailSupport }}
-      - mailpit
+      mailpit:
+        condition: service_healthy
       {{- end }}
       {{- if .SpringCloudAWSSupport }}
-      - floci
+      floci:
+        condition: service_started
       {{- end }}
       {{- if .RabbitMQSupport }}
-      - rabbitmq
+      rabbitmq:
+        condition: service_healthy
       {{- end }}
       {{- if .RedisCachingSupport }}
-      - redis
+      redis:
+        condition: service_healthy
       {{- end }}
       {{- if .OllamaSupport }}
-      - ollama
+      ollama:
+        condition: service_started
       {{- end }}
       {{- if .OpenTelemetrySupport }}
-      - grafana-lgtm
+      grafana-lgtm:
+        condition: service_started
       {{- end }}
     restart: unless-stopped
     profiles:

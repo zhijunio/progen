@@ -1,0 +1,106 @@
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+{{- if .RestApiEnabled }}
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+    allowed-methods: ${CORS_ALLOWED_METHODS:GET,POST,PUT,PATCH,DELETE,OPTIONS}
+    allowed-headers: ${CORS_ALLOWED_HEADERS:Authorization,Content-Type}
+  jwt:
+    secret: ${JWT_SECRET:local-development-only-change-this-key-before-sharing}
+  auth:
+    refresh-cookie-secure: false
+{{- end }}
+
+spring:
+  docker:
+    compose:
+      lifecycle-management: start_only
+  {{- if .RedisCachingSupport }}
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:127.0.0.1}
+  {{- end }}
+  {{- if eq .DbType "PostgreSQL" }}
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  {{- else if eq .DbType "MySQL" }}
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/test}
+    username: ${DB_USERNAME:user}
+    password: ${DB_PASSWORD:secret}
+  {{- else if eq .DbType "MariaDB" }}
+  datasource:
+    url: ${DB_URL:jdbc:mariadb://localhost:3306/test}
+    username: ${DB_USERNAME:user}
+    password: ${DB_PASSWORD:secret}
+  {{- end }}
+  {{- if eq .PersistenceType "Spring Data JPA" }}
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        generate_statistics: true
+        log_slow_query: 1000
+  {{- end }}
+  {{- if .SpringCloudAWSSupport }}
+  cloud:
+    aws:
+      endpoint: ${SPRING_CLOUD_AWS_ENDPOINT:http://localhost:14566}
+      credentials:
+        access-key: test
+        secret-key: test
+  {{- end }}
+  {{- if .EmailSupport }}
+  mail:
+    host: ${EMAIL_HOST:127.0.0.1}
+    port: ${EMAIL_PORT:11025}
+    properties:
+      mail:
+        smtp:
+          starttls:
+            enable: false
+            required: false
+  {{- end }}
+  {{- if .RabbitMQSupport }}
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:127.0.0.1}
+    username: ${SPRING_RABBITMQ_USERNAME:guest}
+    password: ${SPRING_RABBITMQ_PASSWORD:guest}
+  {{- end }}
+  {{- if .OllamaSupport }}
+  ai:
+    ollama:
+      base-url: ${SPRING_AI_OLLAMA_BASE_URL:http://localhost:21434}
+      init:
+        pull-model-strategy: when_missing
+  {{- end }}
+
+bootui:
+  enabled: true
+  mcp:
+    enabled: false
+
+{{- if .JTESupport }}
+gg:
+  jte:
+    use-precompiled-templates: false
+    development-mode: true
+    class-directory: jte-classes
+{{- end }}
+
+logging:
+  level:
+    "{{ .BasePackage }}": DEBUG
+    {{- if .OpenTelemetrySupport }}
+    "{{ .ArtifactID }}.query-logger": DEBUG
+    {{- end }}

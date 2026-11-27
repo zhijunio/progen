@@ -13,8 +13,8 @@ IMAGE_NAME = "your_dockerhub_username/{{ .ArtifactID }}"
 DOCKER_IMAGE_NAME = "{{env.REGISTRY}}/{{env.IMAGE_NAME}}"
 
 [tasks.default]
-description = "Run all the tests"
-depends = ["test"]
+description = "Start local services and run the application"
+run = 'SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run'
 
 [tasks.help]
 description = "List available tasks"

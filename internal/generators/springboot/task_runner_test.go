@@ -8,13 +8,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func generateForTaskRunner(t *testing.T, taskRunner TaskRunner) string {
+func generateForTaskRunner(t *testing.T, taskRunner TaskRunner, buildTools ...BuildTool) string {
 	t.Helper()
 	dir := t.TempDir()
 	t.Chdir(dir)
 	pc := defaultProjectConfig
 	pc.AppName = "taskrunnerapp"
 	pc.TaskRunner = taskRunner
+	if len(buildTools) > 0 {
+		pc.BuildTool = buildTools[0]
+	}
 	pc.Versions = defaultVersions()
 	pg := projectGenerator{tmplFS: tmplsFS}
 	for _, gen := range []configGenerator{NewReadMeConfig(pg), NewSdkmanConfig(pg), NewTaskfileConfig(pg), NewMiseConfig(pg), NewGhActionsConfig(pg)} {
@@ -64,6 +67,27 @@ func TestMiseRunnerGeneratesMiseTomlOnly(t *testing.T) {
 	require.NotContains(t, string(ci), "setup-java")
 	require.NotContains(t, string(ci), "sdkmanrc")
 	require.NotContains(t, string(ci), "Taskfile")
+}
+
+func TestMiseDefaultTaskRunsApplicationForBothBuildTools(t *testing.T) {
+	for _, buildTool := range []BuildTool{Maven, Gradle} {
+		t.Run(buildTool.String(), func(t *testing.T) {
+			appDir := generateForTaskRunner(t, TaskRunnerMise, buildTool)
+			mise, err := os.ReadFile(filepath.Join(appDir, "mise.toml"))
+			require.NoError(t, err)
+			content := string(mise)
+			require.Contains(t, content, `[tasks.default]`)
+			require.NotContains(t, content, `[tasks.services]`)
+			require.NotContains(t, content, `depends = ["services"]`)
+
+			if buildTool == Maven {
+				require.Contains(t, content, `SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run`)
+			} else {
+				require.Contains(t, content, `SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun`)
+			}
+			require.NotContains(t, content, `[tasks.dev]`)
+		})
+	}
 }
 
 func TestValidateAndSanitizeDefaultsTaskRunner(t *testing.T) {

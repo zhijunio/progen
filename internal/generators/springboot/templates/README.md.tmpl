@@ -1,13 +1,65 @@
 # {{ .AppName }}
 
+## Purpose and stack
+
+Generated Spring Boot 4 application using Java 25, {{ .BuildTool }}, {{ .PersistenceType }} and {{ .DbType }}.
+
 ## Prerequisites
 * JDK 25
 * Docker and Docker Compose
+
+## Local startup and shutdown
+
+The `dev` profile supplies local defaults, so the generated project can start without a `.env` file. Database, Redis, RabbitMQ and OpenTelemetry host ports are allocated dynamically when no override is set; Spring Boot uses the mapped ports. Mailpit, Floci and Ollama use dedicated local ports. To choose fixed ports or service credentials, copy `.env.example` to `.env` and export its values before starting the application. Spring Boot's Docker Compose integration starts the services in `compose.yml` when the application starts. With mise, `mise run` starts the application with the `dev` profile, which starts its Compose services.
+{{- if eq .BuildTool "Maven" }}
+
+```shell
+SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
+```
+{{- else }}
+
+```shell
+SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun
+```
+{{- end }}
+
+Stop the application with `Ctrl+C`, then stop the local services with `docker compose down`.
+
+To run the packaged application with `mise run start`, first copy `.env.example` to `.env` and set `JWT_SECRET`. The `docker` profile intentionally requires an explicit secret; the local development fallback is not used by the containerized application.
+
+## Authentication and API access
+{{- if .RestApiEnabled }}
+
+Use `POST /api/auth/login` to obtain an access token. The refresh token is stored in an HTTP-only cookie and renewed through `POST /api/auth/refresh`. Local HTTP uses a development-only non-secure cookie; production keeps the cookie secure.
+
+OpenAPI documentation is available at `/v3/api-docs` and Swagger UI at `/swagger-ui/index.html` outside production. The `prod` profile disables both endpoints.
+{{- else }}
+
+This project does not generate a REST API. Follow the selected frontend's access flow.
+{{- end }}
+
+## Configuration
+
+The base configuration requires deployment values instead of embedding database connection details. Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`. When REST API support is enabled, also set `JWT_SECRET` to a random value of at least 32 characters and configure `CORS_ALLOWED_ORIGINS`, `CORS_ALLOWED_METHODS`, and `CORS_ALLOWED_HEADERS`. Activate the `prod` profile in production. Never reuse the local or test profile's fallback keys outside development and tests.
+
+Spring Boot does not automatically load a generic `.env` file. Export variables in the shell, configure them in the IDE, or inject them through the deployment platform.
+{{- if .AsyncSupport }}
+
+### Asynchronous work
+
+`AsyncConfig` enables `@Async` with a bounded `backgroundTaskExecutor`. Put `@Async` (or `@Async("backgroundTaskExecutor")` when choosing explicitly) on a public method of a Spring-managed bean and call it through another bean. The queue rejects work when saturated; callers should handle that failure. `void` method failures are logged, while `CompletableFuture` failures belong to the caller. The executor waits up to 10 seconds for queued work during shutdown. Context propagation only carries values registered with Micrometer Context Propagation; do not assume servlet request or Spring Security state follows the task.
+
+Use this executor only for in-process work that can be lost if the process stops. For work that must retry after restart or be delivered reliably, persist an outbox record or use a durable message broker.
+{{- end }}
+{{- if .K8sSupport }}
+
+Before applying the generated Kubernetes manifests, replace every `REPLACE_WITH_...` value in `k8s/config.yaml` with deployment-managed secrets. Do not apply the example values to a shared or production cluster.
+{{- end }}
 {{- if .SpringAISupport }}
 
-This application uses [Spring AI](https://docs.spring.io/spring-ai/reference/) with the following chat model providers:
+Optional Spring AI configuration:
 {{- if .OllamaSupport }}
-* **Ollama** (`ollama`) - runs locally. `compose.yml` includes an `ollama` service, and the `local` profile pulls the configured model (`OLLAMA_CHAT_MODEL`, default `llama3.2`) on first use.
+* **Ollama** (`ollama`) - runs locally. `compose.yml` includes an `ollama` service, and the `dev` profile pulls the configured model (`OLLAMA_CHAT_MODEL`, default `llama3.2`) on first use.
 {{- end }}
 {{- if .OpenAISupport }}
 * **OpenAI** (`openai`) - set the `OPENAI_API_KEY` environment variable.
@@ -20,6 +72,21 @@ The active chat model is selected by the `spring.ai.model.chat` property (defaul
 To switch providers, set the `SPRING_AI_MODEL_CHAT` environment variable to one of: {{ range $i, $m := .SpringAIModels }}{{ if $i }}, {{ end }}`{{ $m }}`{{ end }}.
 
 Use `AiChatService` (or inject `ChatClient.Builder`) to talk to the model.
+{{- end }}
+
+## Build, test, and format
+{{- if eq .BuildTool "Maven" }}
+
+```shell
+./mvnw verify
+./mvnw spotless:apply
+```
+{{- else }}
+
+```shell
+./gradlew check bootJar
+./gradlew spotlessApply
+```
 {{- end }}
 
 {{ if .TaskfileSupport -}}
@@ -78,6 +145,9 @@ $ mise run test
 
 # Run verification checks
 $ mise run verify
+
+# Start the application with the dev profile and its Compose services
+$ mise run
 
 # Build docker image
 $ mise run build_image

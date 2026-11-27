@@ -11,6 +11,9 @@ func NewAppCommonConfig(pg projectGenerator) *AppCommonConfig {
 }
 
 func (a AppCommonConfig) generate(pc ProjectConfig) error {
+	if err := a.pg.executeTemplate(pc, ".env.example.tmpl", ".env.example"); err != nil {
+		return err
+	}
 	if err := a.createSrcMainJava(pc); err != nil {
 		return err
 	}
@@ -32,6 +35,7 @@ func (a AppCommonConfig) createSrcMainJava(pc ProjectConfig) error {
 	templateMap := map[string]string{
 		"Application.java.tmpl":                      "Application.java",
 		"ApplicationProperties.java.tmpl":            "ApplicationProperties.java",
+		"config/ClockConfig.java.tmpl":                "config/ClockConfig.java",
 		"config/WebMvcConfig.java.tmpl":              "config/WebMvcConfig.java",
 		"shared/PagedResult.java.tmpl":               "shared/PagedResult.java",
 		"shared/BadRequestException.java.tmpl":       "shared/BadRequestException.java",
@@ -46,7 +50,6 @@ func (a AppCommonConfig) createSrcMainJava(pc ProjectConfig) error {
 	}
 	if pc.PersistenceType == SpringJOOQ {
 		templateMap["shared/JooqBaseEntity.java.tmpl"] = "shared/BaseEntity.java"
-		templateMap["jooq/package-info.java.tmpl"] = "jooq/package-info.java"
 	}
 
 	for tmpl, filePath := range templateMap {
@@ -60,9 +63,11 @@ func (a AppCommonConfig) createSrcMainJava(pc ProjectConfig) error {
 
 func (a AppCommonConfig) createSrcMainResources(pc ProjectConfig) error {
 	templateMap := map[string]string{
-		"application.properties.tmpl":       "application.properties",
-		"application-local.properties.tmpl": "application-local.properties",
-		"messages.properties.tmpl":          "messages.properties",
+		"application.yaml.tmpl":      "application.yaml",
+		"application-dev.yaml.tmpl":  "application-dev.yaml",
+		"application-test.yaml.tmpl": "application-test.yaml",
+		"application-prod.yaml.tmpl": "application-prod.yaml",
+		"messages.properties.tmpl":   "messages.properties",
 	}
 
 	for tmpl, filePath := range templateMap {
@@ -84,10 +89,27 @@ func (a AppCommonConfig) createSrcTestJava(pc ProjectConfig) error {
 		"ArchUnitTests.java.tmpl":        "ArchUnitTests.java",
 		"TestApplication.java.tmpl":      "TestApplication.java",
 	}
+	if pc.PersistenceType == SpringDataJPA {
+		templateMap["shared/JpaPagedResultTests.java.tmpl"] = "shared/JpaPagedResultTests.java"
+	}
+	if pc.AsyncSupport {
+		templateMap["AsyncConfigTests.java.tmpl"] = "config/AsyncConfigTests.java"
+	}
 
 	for tmpl, filePath := range templateMap {
 		err := a.pg.executeTemplate(pc, srcTestJavaPath+tmpl, srcTestJavaPath+basePackagePath+"/"+filePath)
 		if err != nil {
+			return err
+		}
+	}
+
+	fixturePackagePath := strings.ReplaceAll(pc.BasePackage+"_fixture", ".", "/")
+	fixtureTemplates := map[string]string{
+		"archfixture/api/IllegalApiFixture.java.tmpl":          srcTestJavaPath + fixturePackagePath + "/api/fixture/IllegalApiFixture.java",
+		"archfixture/persistence/PersistenceFixture.java.tmpl": srcTestJavaPath + fixturePackagePath + "/persistence/fixture/PersistenceFixture.java",
+	}
+	for tmpl, target := range fixtureTemplates {
+		if err := a.pg.executeTemplate(pc, srcTestJavaPath+tmpl, target); err != nil {
 			return err
 		}
 	}
