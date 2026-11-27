@@ -40,7 +40,7 @@ func (s SecurityConfig) createSrcMainJava(pc ProjectConfig) error {
 			"user/CreateUserCmd.java.tmpl":              "user/application/CreateUserCmd.java",
 			"user/UpdateUserCmd.java.tmpl":              "user/application/UpdateUserCmd.java",
 			"user/UserNotFoundException.java.tmpl":      "user/application/UserNotFoundException.java",
-			"user/UserAccount.java.tmpl":                "user/domain/UserAccount.java",
+			"user/User.java.tmpl":                       "user/domain/User.java",
 			"user/UserProfile.java.tmpl":                "user/application/UserProfile.java",
 			"user/UserRepository.java.tmpl":             "user/application/UserRepository.java",
 			"user/SecurityUtils.java.tmpl":              "user/security/SecurityUtils.java",

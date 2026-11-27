@@ -6,7 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import {{ .BasePackage }}.user.domain.Role;
-import {{ .BasePackage }}.user.domain.UserAccount;
+import {{ .BasePackage }}.user.domain.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -52,8 +52,8 @@ class MyBatisPlusUserRepositoryTests {
                 .hasMessage("User was changed by another request. Reload and try again.");
     }
 
-    private UserAccount accountWithVersion(Long version) {
-        return new UserAccount(1L, "Administrator", "admin@example.com", "encoded", Role.ROLE_ADMIN,
+    private User accountWithVersion(Long version) {
+        return new User(1L, "Administrator", "admin@example.com", "encoded", Role.ROLE_ADMIN,
                 java.time.Instant.EPOCH, null, version);
     }
 }

@@ -2,7 +2,7 @@ package {{ .BasePackage }}.user.persistence;
 
 import {{ .BasePackage }}.user.application.UserRepository;
 import {{ .BasePackage }}.user.domain.Role;
-import {{ .BasePackage }}.user.domain.UserAccount;
+import {{ .BasePackage }}.user.domain.User;
 
 import org.springframework.jdbc.core.RowMapper;
 import java.util.Optional;
@@ -19,7 +19,7 @@ class JdbcClientUserRepository implements UserRepository {
         this.jdbcClient = jdbcClient;
     }
 
-    public Optional<UserAccount> findByEmailIgnoreCase(String email) {
+    public Optional<User> findByEmailIgnoreCase(String email) {
         return jdbcClient.sql("""
                         select id, name, email, password, role, created_at, updated_at, version
                         from users where lower(email) = lower(:email)
@@ -30,7 +30,7 @@ class JdbcClientUserRepository implements UserRepository {
                 .map(this::toAccount);
     }
 
-    public Optional<UserAccount> findById(Long id) {
+    public Optional<User> findById(Long id) {
         return jdbcClient.sql("""
                         select id, name, email, password, role, created_at, updated_at, version
                         from users where id = :id
@@ -41,7 +41,7 @@ class JdbcClientUserRepository implements UserRepository {
                 .map(this::toAccount);
     }
 
-    public void save(UserAccount user) {
+    public void save(User user) {
         jdbcClient.sql("""
                         insert into users (name, email, password, role, created_at, version)
                         values (:name, :email, :password, :role, current_timestamp, 0)
@@ -53,7 +53,7 @@ class JdbcClientUserRepository implements UserRepository {
                 .update();
     }
 
-    public void updateUser(UserAccount user, String name) {
+    public void updateUser(User user, String name) {
         int updated = jdbcClient.sql("""
                         update users set name = :name, updated_at = current_timestamp, version = version + 1
                         where id = :id and version = :version
@@ -84,8 +84,8 @@ class JdbcClientUserRepository implements UserRepository {
         }
     }
 
-    private UserAccount toAccount(UserEntity entity) {
-        return new UserAccount(
+    private User toAccount(UserEntity entity) {
+        return new User(
                 entity.getId(),
                 entity.getName(),
                 entity.getEmail(),

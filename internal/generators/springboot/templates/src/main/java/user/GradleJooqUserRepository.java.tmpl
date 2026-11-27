@@ -2,7 +2,7 @@ package {{ .BasePackage }}.user.persistence;
 
 import {{ .BasePackage }}.user.application.UserRepository;
 import {{ .BasePackage }}.user.domain.Role;
-import {{ .BasePackage }}.user.domain.UserAccount;
+import {{ .BasePackage }}.user.domain.User;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -34,7 +34,7 @@ class JooqUserRepository implements UserRepository {
         this.dsl = dsl;
     }
 
-    public Optional<UserAccount> findByEmailIgnoreCase(String email) {
+    public Optional<User> findByEmailIgnoreCase(String email) {
         return dsl.select(ID, NAME, EMAIL, PASSWORD, ROLE, CREATED_AT, UPDATED_AT, VERSION)
                 .from(USERS)
                 .where(lower(EMAIL).eq(email.toLowerCase()))
@@ -42,7 +42,7 @@ class JooqUserRepository implements UserRepository {
                 .map(this::toAccount);
     }
 
-    public Optional<UserAccount> findById(Long id) {
+    public Optional<User> findById(Long id) {
         return dsl.select(ID, NAME, EMAIL, PASSWORD, ROLE, CREATED_AT, UPDATED_AT, VERSION)
                 .from(USERS)
                 .where(ID.eq(id))
@@ -50,7 +50,7 @@ class JooqUserRepository implements UserRepository {
                 .map(this::toAccount);
     }
 
-    public void save(UserAccount user) {
+    public void save(User user) {
         dsl.insertInto(USERS)
                 .set(NAME, user.name())
                 .set(EMAIL, user.email())
@@ -61,7 +61,7 @@ class JooqUserRepository implements UserRepository {
                 .execute();
     }
 
-    public void updateUser(UserAccount user, String name) {
+    public void updateUser(User user, String name) {
         int updated = dsl.update(USERS)
                 .set(NAME, name)
                 .set(UPDATED_AT, Instant.now())
@@ -86,8 +86,8 @@ class JooqUserRepository implements UserRepository {
         return user;
     }
 
-    private UserAccount toAccount(UserEntity entity) {
-        return new UserAccount(
+    private User toAccount(UserEntity entity) {
+        return new User(
                 entity.getId(), entity.getName(), entity.getEmail(), entity.getPassword(), entity.getRole(),
                 entity.getCreatedAt(), entity.getUpdatedAt(), entity.getVersion());
     }

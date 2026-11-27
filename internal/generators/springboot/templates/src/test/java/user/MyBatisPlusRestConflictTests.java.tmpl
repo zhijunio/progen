@@ -6,7 +6,7 @@ import static org.mockito.Mockito.doThrow;
 
 import {{ .BasePackage }}.BaseIT;
 import {{ .BasePackage }}.user.application.UserRepository;
-import {{ .BasePackage }}.user.domain.UserAccount;
+import {{ .BasePackage }}.user.domain.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -22,7 +22,7 @@ class MyBatisPlusRestConflictTests extends BaseIT {
     void mapsARepositoryConflictToTheExistingGenericInternalServerError() {
         doThrow(new IllegalStateException("User was changed by another request. Reload and try again."))
                 .when(userRepository)
-                .updateUser(any(UserAccount.class), eq("Stale Name"));
+                .updateUser(any(User.class), eq("Stale Name"));
 
         String token = getAuthToken("admin@example.com", "admin");
         restTestClient

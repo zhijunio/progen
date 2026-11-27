@@ -1,6 +1,6 @@
 package {{ .BasePackage }}.user.application;
 
-import {{ .BasePackage }}.user.domain.UserAccount;
+import {{ .BasePackage }}.user.domain.User;
 import {{ .BasePackage }}.user.domain.Role;
 import java.time.Instant;
 import java.util.Optional;
@@ -30,7 +30,7 @@ public class UserService {
 
     @Transactional(rollbackFor = Exception.class)
     public void createUser(CreateUserCmd cmd) {
-        userRepository.save(new UserAccount(
+        userRepository.save(new User(
                 null,
                 cmd.name(),
                 cmd.email(),
@@ -47,7 +47,7 @@ public class UserService {
         userRepository.updateUser(user, cmd.name());
     }
 
-    private UserProfile toUserProfile(UserAccount user) {
+    private UserProfile toUserProfile(User user) {
         return new UserProfile(user.id(), user.name(), user.email(), user.role().name(), user.createdAt());
     }
 
