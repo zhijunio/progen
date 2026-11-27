@@ -2,6 +2,7 @@ package springboot
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -88,6 +89,47 @@ func TestMiseDefaultTaskRunsApplicationForBothBuildTools(t *testing.T) {
 			require.NotContains(t, content, `[tasks.dev]`)
 		})
 	}
+}
+
+func TestTaskfileDefaultAndRunStartApplicationWithDevProfile(t *testing.T) {
+	for _, buildTool := range []BuildTool{Maven, Gradle} {
+		t.Run(buildTool.String(), func(t *testing.T) {
+			appDir := generateForTaskRunner(t, TaskRunnerTaskfile, buildTool)
+			data, err := os.ReadFile(filepath.Join(appDir, "Taskfile.yml"))
+			require.NoError(t, err)
+			content := string(data)
+			require.Contains(t, content, "task: run")
+			require.Contains(t, content, "SPRING_PROFILES_ACTIVE: dev")
+			if buildTool == Maven {
+				require.Contains(t, content, "{{.MVNW}} spring-boot:run")
+			} else {
+				require.Contains(t, content, "{{.GRADLEW}} bootRun")
+			}
+			if task, err := exec.LookPath("task"); err == nil {
+				cmd := exec.Command(task, "--list")
+				cmd.Dir = appDir
+				output, err := cmd.CombinedOutput()
+				require.NoError(t, err, string(output))
+				require.Contains(t, string(output), "run")
+			}
+		})
+	}
+}
+
+func TestTaskfileMavenRunPreparesAxelixMetadata(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	pc := defaultProjectConfig
+	pc.AppName = "taskrunnerapp"
+	pc.TaskRunner = TaskRunnerTaskfile
+	pc.BuildTool = Maven
+	pc.AxelixSupport = true
+	pc.Versions = defaultVersions()
+	pg := projectGenerator{tmplFS: tmplsFS}
+	require.NoError(t, NewTaskfileConfig(pg).generate(pc))
+	data, err := os.ReadFile(filepath.Join(dir, pc.AppName, "Taskfile.yml"))
+	require.NoError(t, err)
+	require.Contains(t, string(data), "{{.MVNW}} -DskipTests prepare-package spring-boot:run")
 }
 
 func TestValidateAndSanitizeDefaultsTaskRunner(t *testing.T) {

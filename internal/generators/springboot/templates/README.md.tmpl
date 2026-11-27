@@ -10,7 +10,8 @@ Generated Spring Boot 4 application using Java 25, {{ .BuildTool }}, {{ .Persist
 
 ## Local startup and shutdown
 
-The `dev` profile supplies local defaults, so the generated project can start without a `.env` file. Database, Redis, RabbitMQ and OpenTelemetry host ports are allocated dynamically when no override is set; Spring Boot uses the mapped ports. Mailpit, Floci and Ollama use dedicated local ports. To choose fixed ports or service credentials, copy `.env.example` to `.env` and export its values before starting the application. Spring Boot's Docker Compose integration starts the services in `compose.yml` when the application starts. With mise, `mise run` starts the application with the `dev` profile, which starts its Compose services.
+The `dev` profile supplies local defaults, so the generated project can start without a `.env` file. Database, Redis, RabbitMQ and OpenTelemetry host ports are allocated dynamically when no override is set; Spring Boot uses the mapped ports. Mailpit, Floci and Ollama use dedicated local ports. To choose fixed ports or service credentials, copy `.env.example` to `.env` and export its values before starting the application. Spring Boot's Docker Compose integration starts the services in `compose.yml` when the application starts.
+{{- if .TaskfileSupport }}Run `task` or `task run` to start the application with the `dev` profile and its Compose services.{{- else }}Run `mise run` or `mise run run` to start the application with the `dev` profile and its Compose services.{{- end }}
 {{- if eq .BuildTool "Maven" }}
 
 ```shell
@@ -121,6 +122,9 @@ $ task test
 
 # Run verification checks
 $ task verify
+
+# Start the application with local services
+$ task run
 
 # Build docker image
 $ task build_image

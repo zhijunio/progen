@@ -13,8 +13,16 @@ vars:
 
 tasks:
   default:
+    desc: Start the application with the dev profile
     cmds:
-      - task: test
+      - task: run
+
+  run:
+    desc: Start the application with the dev profile
+    env:
+      SPRING_PROFILES_ACTIVE: dev
+    cmds:
+      - "{{ .RunCommand }}"
 
   format:
     desc: Formats code

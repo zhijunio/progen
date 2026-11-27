@@ -27,6 +27,14 @@ func (t TaskfileConfig) generate(pc ProjectConfig) error {
 		return err
 	}
 	newContent := strings.ReplaceAll(string(content), "{{ .ArtifactID }}", pc.ArtifactID)
+	runCommand := "{{.GRADLEW}} bootRun"
+	if pc.BuildTool == Maven {
+		runCommand = "{{.MVNW}} spring-boot:run"
+		if pc.AxelixSupport {
+			runCommand = "{{.MVNW}} -DskipTests prepare-package spring-boot:run"
+		}
+	}
+	newContent = strings.ReplaceAll(newContent, "{{ .RunCommand }}", runCommand)
 
 	return t.pg.writeTargetFile(pc, []byte(newContent), "Taskfile.yml")
 }
