@@ -242,6 +242,7 @@ func toProjectConfig(configuration config.GeneratorConfiguration) springboot.Pro
 		RabbitMQSupport:       slices.Contains(features, config.FeatureRabbitMQ),
 		RedisCachingSupport:   slices.Contains(features, config.FeatureRedisCaching),
 		OpenTelemetrySupport:  slices.Contains(features, config.FeatureOpenTelemetry),
+		SecuritySupport:       slices.Contains(features, config.FeatureSecurity),
 		AsyncSupport:          slices.Contains(features, config.FeatureAsync),
 		SpringModulithSupport: slices.Contains(features, config.FeatureSpringModulith),
 		K8sSupport:            slices.Contains(features, config.FeatureKubernetes),

@@ -14,8 +14,8 @@ A step-by-step wizard walks you through the options; the generated project is sa
 | Features | Spring Cloud AWS, Email, RabbitMQ, Redis Caching, OpenTelemetry, Async Processing, Spring Modulith, Kubernetes manifests, Axelix |
 | AI       | Spring AI chat model providers: Ollama, OpenAI, Anthropic                                                |
 
-Security is configured automatically based on the frontend: session-based login for server-rendered
-frontends (Thymeleaf, JTE) and JWT for REST API, Angular, and React applications.
+Spring Security is an optional feature and is disabled by default. When enabled, server-rendered
+applications use session-based login and REST API projects use Bearer JWT authentication.
 
 ## Install
 

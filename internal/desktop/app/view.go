@@ -442,6 +442,14 @@ func (w *Wizard) databaseSection(c *ui.Context) {
 func (w *Wizard) featuresSection(c *ui.Context) {
 	sectionHeading(c, "Features", "Select any additional capabilities to include in your generated application.")
 	ui.Column(c).Gap(25).Children(func() {
+		featureGroup(c, "Security", func() {
+			for _, o := range []option[config.Feature]{
+				{config.FeatureSecurity, "Spring Security", "Add authentication and route protection to the generated application"},
+			} {
+				checkCard(c.Key(o.value), slices.Contains(w.selection.Features, o.value), o.name, o.description, true,
+					func() { w.toggleFeature(o.value) })
+			}
+		})
 		featureGroup(c, "Optional Features", func() {
 			for _, o := range featureOptions {
 				checkCard(c.Key(o.value), slices.Contains(w.selection.Features, o.value), o.name, o.description, true,
@@ -497,9 +505,19 @@ func (w *Wizard) reviewStep(c *ui.Context) {
 				reviewRow(c, "Persistence", label(s.Database.PersistenceFramework))
 				reviewRow(c, "Migration", label(s.Database.MigrationTool))
 			})
+			reviewSection(c, "Security", func() {
+				if slices.Contains(s.Features, config.FeatureSecurity) {
+					reviewRow(c, "Spring Security", "Enabled")
+				} else {
+					reviewRow(c, "Spring Security", "Disabled")
+				}
+			})
 			reviewSection(c, "Features", func() {
 				names := []string{}
 				for _, f := range s.Features {
+					if f == config.FeatureSecurity {
+						continue
+					}
 					names = append(names, label(f))
 				}
 				reviewTags(c, names)

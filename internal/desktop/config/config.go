@@ -78,6 +78,7 @@ const (
 	FeatureRabbitMQ       Feature = "rabbitmq"
 	FeatureRedisCaching   Feature = "redis-caching"
 	FeatureOpenTelemetry  Feature = "opentelemetry"
+	FeatureSecurity       Feature = "security"
 	FeatureAsync          Feature = "async"
 	FeatureSpringModulith Feature = "spring-modulith"
 	FeatureKubernetes     Feature = "kubernetes"
@@ -181,7 +182,7 @@ func Validate(configuration GeneratorConfiguration) error {
 		return fmt.Errorf("unsupported persistence framework %q", database.PersistenceFramework)
 	}
 
-	supportedFeatures := []Feature{FeatureEmail, FeatureSpringCloudAWS, FeatureRabbitMQ, FeatureRedisCaching, FeatureOpenTelemetry, FeatureAsync, FeatureSpringModulith, FeatureKubernetes, FeatureAxelix}
+	supportedFeatures := []Feature{FeatureEmail, FeatureSpringCloudAWS, FeatureRabbitMQ, FeatureRedisCaching, FeatureOpenTelemetry, FeatureSecurity, FeatureAsync, FeatureSpringModulith, FeatureKubernetes, FeatureAxelix}
 	for _, feature := range configuration.Features {
 		if !slices.Contains(supportedFeatures, feature) {
 			return fmt.Errorf("unsupported feature %q", feature)

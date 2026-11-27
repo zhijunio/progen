@@ -74,7 +74,8 @@ var labels = map[string]string{
 	"spring-data-jpa": "Spring Data JPA", "spring-jdbc-client": "Spring JdbcClient", "jooq": "jOOQ", "mybatis-plus": "MyBatis-Plus",
 	"email": "Email", "spring-cloud-aws": "Spring Cloud AWS", "rabbitmq": "RabbitMQ",
 	"redis-caching": "Redis Caching", "opentelemetry": "OpenTelemetry", "async": "Async Processing", "spring-modulith": "Spring Modulith", "kubernetes": "Kubernetes Manifests", "axelix": "Axelix",
-	"ollama": "Ollama", "openai": "OpenAI", "anthropic": "Anthropic",
+	"security": "Security",
+	"ollama":   "Ollama", "openai": "OpenAI", "anthropic": "Anthropic",
 }
 
 // label is the name of an option's value.
