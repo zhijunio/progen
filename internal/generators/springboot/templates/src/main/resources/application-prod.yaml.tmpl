@@ -5,3 +5,8 @@ springdoc:
   swagger-ui:
     enabled: false
 {{- end }}
+{{- if .AxelixSupport }}
+axelix:
+  sbs:
+    enabled: ${AXELIX_ENABLED:false}
+{{- end }}
