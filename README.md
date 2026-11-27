@@ -36,7 +36,12 @@ Generated .progen.json successfully
 
 # Generating a new project using .progen.json configuration
 $ progen -c .progen.json
+
+# Generate in a specific parent directory
+$ progen -c .progen.json --output ./projects
 ```
+
+Progen refuses to generate into an existing project directory. Pass `--overwrite` to delete that directory and generate a new project in its place.
 
 > [!IMPORTANT]
 #### Allowing the app to run on macOS
@@ -109,6 +114,16 @@ The progen generates a Spring Boot application with the following features confi
 |                          | BootUI                 | [BootUI](https://www.julien-dubois.com/boot-ui/)                                                                                                                                        |
 | **CI & Maintenance**     | Continuous Integration | GitHub Actions configuration                                                                                                                                                            |
 |                          | Dependency updates     | [Renovate](https://docs.renovatebot.com/)                                                                                                                                               |
+
+## Verify generated projects
+
+Run the startup smoke tests on macOS or Linux with JDK 25 and a running Docker Compose environment:
+
+```shell
+go test -tags startupsmoke ./internal/generators/springboot -run '^TestGeneratedProjectStartup$' -count=1 -v
+```
+
+The tests generate and start a Maven/MyBatis-Plus REST API and a Gradle/JTE web app. They check that Docker Compose starts each database and that JWT and form login work. CI runs them for changes to the generator.
 
 ## License
 The **progen** is Open Source software released under the [Apache 2.0 License](https://www.apache.org/licenses/LICENSE-2.0.html).

@@ -20,7 +20,7 @@ Each requirement is a feature or use case. Status values: `COMPLETED`, `IN PROGR
 | CLI-02 | Create a `.progen.json` config file (`progen init`)                                                   | COMPLETED |
 | CLI-03 | Generate a project from a config file (`progen -c .progen.json`)                                      | COMPLETED |
 | CLI-04 | Replace invalid values in a config file with defaults, printing a warning for each one                | COMPLETED |
-| CLI-05 | Refuse to generate when a directory with the application's name already exists in the working directory | COMPLETED |
+| CLI-05 | Protect existing project directories unless `--overwrite` is set. Choose the parent directory with `--output` | COMPLETED |
 | CLI-06 | Print the version (`progen version`)                                                                  | COMPLETED |
 
 ## 3. Progen Desktop use cases
@@ -33,7 +33,7 @@ Each requirement is a feature or use case. Status values: `COMPLETED`, `IN PROGR
 | DSK-04 | Generate the project off the main thread and save it as `~/Downloads/<app-name>.zip`, adding a numeric suffix if the file exists | COMPLETED |
 | DSK-05 | Ask for confirmation before Cancel clears the selections and returns to Welcome                                          | COMPLETED |
 | DSK-06 | Save templates (a selection of every step's options), and use, update and delete them (deleting asks for confirmation)   | COMPLETED |
-| DSK-07 | Include three built-in templates: REST API, Thymeleaf + HTMX, Angular                                                    | COMPLETED |
+| DSK-07 | List built-in project templates alongside personal templates on Welcome and Templates                                  | COMPLETED |
 | DSK-08 | Let the user set the defaults for new projects (version, Group ID, build tool, task runner) and restore the built-in values | COMPLETED |
 | DSK-09 | Store templates and defaults as JSON in the OS user-data directory (e.g. `~/Library/Application Support/Progen Desktop/`) | COMPLETED |
 | DSK-10 | Configure security from the chosen frontend: session login for Thymeleaf/JTE, JWT for REST API, Angular and React        | COMPLETED |
@@ -96,6 +96,7 @@ Each requirement is a feature or use case. Status values: `COMPLETED`, `IN PROGR
 |--------|---------------------------------------------------------------------------------|-----------|
 | TST-01 | Unit tests with JUnit                                                           | COMPLETED |
 | TST-02 | Integration tests and local development setup with Testcontainers               | COMPLETED |
+| TST-03 | Verify Compose startup and authentication in representative Maven and Gradle projects | COMPLETED |
 | DEV-01 | Docker Compose setup for local development, with the services the selected features need | COMPLETED |
 | DEV-02 | Kubernetes manifests for the selected features and database (optional)          | COMPLETED |
 | CI-01  | GitHub Actions CI workflow                                                      | COMPLETED |
